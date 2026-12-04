@@ -18,6 +18,10 @@ const MAX_ROW_CHARS = 80;
 
 export const EMPTY_INBOX_ROW = 'Inbox is empty';
 
+// A space, not '': it renders the same, but the phone's widget preview rejects bindings that
+// resolve to nothing, and an empty string may count as nothing. Never worth finding out on a phone.
+export const BLANK_ROW = ' ';
+
 function truncate(name: string): string {
   const chars = Array.from(name);
   return chars.length > MAX_ROW_CHARS ? `${chars.slice(0, MAX_ROW_CHARS - 1).join('')}…` : name;
@@ -41,6 +45,10 @@ export function formatInboxWidget(tasks: Task[], hasMore: boolean): WidgetInboxR
     rows = tasks.map((t) => truncate(t.name));
   }
 
-  // Unused rows are sent empty so the containers clear instead of keeping stale text.
-  return { title, rows: [...rows, ...Array(WIDGET_ROWS - rows.length).fill('')] };
+  // Unused rows are sent as BLANK_ROW so the containers clear instead of keeping stale text.
+  const padded = [...rows, ...Array<string>(WIDGET_ROWS - rows.length).fill(BLANK_ROW)];
+  return {
+    title,
+    ...Object.fromEntries(padded.map((row, i) => [`row${i + 1}`, row])),
+  } as WidgetInboxResponse;
 }

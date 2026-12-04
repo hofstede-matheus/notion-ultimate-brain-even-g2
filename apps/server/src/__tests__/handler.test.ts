@@ -167,7 +167,13 @@ describe('lambda handler', () => {
       expect(res.statusCode).toBe(200);
       expect(JSON.parse(res.body)).toEqual({
         title: 'INBOX (0)',
-        rows: ['Inbox is empty', '', '', '', '', '', ''],
+        row1: 'Inbox is empty',
+        row2: ' ',
+        row3: ' ',
+        row4: ' ',
+        row5: ' ',
+        row6: ' ',
+        row7: ' ',
       });
       expect(createNotionClient).toHaveBeenLastCalledWith('secret');
     });

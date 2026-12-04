@@ -937,7 +937,16 @@ describe('widget routes', () => {
 
       expect(res).toEqual({
         status: 200,
-        body: { title: 'INBOX (2)', rows: ['Buy milk', 'Call the bank', '', '', '', '', ''] },
+        body: {
+          title: 'INBOX (2)',
+          row1: 'Buy milk',
+          row2: 'Call the bank',
+          row3: ' ',
+          row4: ' ',
+          row5: ' ',
+          row6: ' ',
+          row7: ' ',
+        },
       });
     });
   });
