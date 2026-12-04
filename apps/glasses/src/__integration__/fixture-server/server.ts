@@ -223,6 +223,14 @@ const ROUTES: RouteEntry[] = [
       body: { id, properties: { Description: { rich_text: [] } } },
     }),
   },
+
+  // Dashboard widget — boot mints a token when none is saved (web/services/widget-token.ts).
+  // The widget's own GET /api/widget/inbox comes from the phone app, never the simulator.
+  {
+    method: 'POST',
+    pattern: /^\/api\/widget\/token$/,
+    handler: () => ({ status: 200, body: { token: 'v1.fixture-widget-token' } }),
+  },
 ];
 
 function matchRoute(method: string, path: string): { handler: Handler; params: string[] } | null {

@@ -68,7 +68,7 @@ Other conventions:
 | Tag | Meaning |
 |---|---|
 | `@glasses` / `@phone` | which part of the app the behaviour belongs to |
-| `@tasks` `@notes` `@projects` `@tags` `@shared` `@navigation` `@settings` `@diagnostics` | area |
+| `@tasks` `@notes` `@projects` `@tags` `@shared` `@navigation` `@settings` `@diagnostics` `@widget` | area |
 | `@known-gap` | describes what the app does today, where that is a rough edge worth fixing rather than a decision worth keeping |
 
 Search `@known-gap` for the running list of rough edges — it is the closest thing this repo has to
@@ -98,6 +98,7 @@ paging-a-long-list.feature                 when there is more than a screenful
 opening-a-list-again.feature               what comes back instantly, and what is stale
 confirming-a-change.feature                the confirm-then-acknowledge pattern
 how-a-page-reads.feature                   what survives from Notion, and what does not
+dashboard-widget.feature                   the Inbox card on the glasses Dashboard
 
 tasks/
   tasks-menu.feature                       Add Task · Today · Overdue · Inbox · Next 7 Days · Tomorrow

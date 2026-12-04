@@ -30,6 +30,18 @@ database IDs (entered in the app's Settings screen), sent with every request via
 Lists paginate across both Notion's cursor and the G2's 20-item display cap, and fetched
 lists are cached on the device so revisiting a view is instant.
 
+### Dashboard widget
+
+The Tasks Inbox also ships as a glasses **Dashboard** card: a title with the count and the
+seven oldest tasks (or six plus `+N more`), refreshed every 5 minutes by the Even phone app.
+It needs Even Realities App 2.5.0+ and can't be previewed in the simulator — use Even Hub →
+Developer hub → **Widget preview** on a phone.
+
+Widgets are declarative (`apps/glasses/public/widget/`): the phone app calls
+`GET /api/widget/inbox` itself and can send no headers, so the plugin trades its config for a
+**sealed widget token** (`POST /api/widget/token`, AES-256-GCM under the server's
+`WIDGET_TOKEN_KEY`) and saves it where the widget reads it. The server still stores nothing.
+
 ## Monorepo architecture
 
 This is a [Turborepo](https://turborepo.dev) + [pnpm workspaces](https://pnpm.io/workspaces)
@@ -107,7 +119,9 @@ This also keeps the blast radius small — the backend holds no state and stores
 credentials, so it can't leak what it never has. The one deliberate exception is the
 list-view mappers (`src/mappers.ts`), which shrink a large Notion page object down to the
 handful of fields a list row needs; that trades a little server work for a much smaller
-payload over a phone-tethered link.
+payload over a phone-tethered link. The other is the Dashboard widget's
+`GET /api/widget/inbox` (`src/widget-format.ts`), which returns display strings: the widget
+runs no client code and its bindings can't compute, so there is no device to do it on.
 
 ## Prerequisites
 
@@ -307,6 +321,21 @@ To deploy your own fork, point that `cloud { organization / workspaces }` block 
 Terraform Cloud org, and replace the repo's `TF_API_TOKEN` GitHub Actions secret with your
 own Terraform Cloud API token — plus `AWS_DEPLOY_ROLE_ARN` (see the bootstrap note at the
 top of `terraform/github-oidc.tf`).
+
+**Widget key.** The Dashboard widget's tokens are sealed with `WIDGET_TOKEN_KEY`. CI passes
+the `WIDGET_TOKEN_KEY` GitHub Actions secret to Terraform as `TF_VAR_widget_token_key`:
+
+```bash
+gh secret set WIDGET_TOKEN_KEY --body "$(openssl rand -base64 32)"
+```
+
+That only works because Terraform runs on the GitHub runner, with Terraform Cloud holding
+just the state (local execution mode); a remote-execution workspace never sees the runner's
+env and would need the variable set in Terraform Cloud instead. For local dev put the same
+kind of value in `apps/server/.env`. Unset, the deploy still succeeds and the
+`/api/widget/*` routes answer 503. A new secret reaches the Lambda on the next deploy (a push
+to `main` touching `apps/server/**`). Changing it invalidates every widget token — each
+widget recovers the next time its owner opens the app.
 
 ## Releasing the glasses app
 

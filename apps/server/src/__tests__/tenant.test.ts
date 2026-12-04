@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseTenant, parseToken } from '../tenant';
+import { parseTenant, parseToken, tenantFromJson, tenantToJson } from '../tenant';
 
 function encode(payload: unknown): string {
   return Buffer.from(JSON.stringify(payload)).toString('base64');
@@ -90,5 +90,28 @@ describe('parseToken', () => {
 
   it('returns null for an array header value', () => {
     expect(parseToken(['a', 'b'])).toBeNull();
+  });
+});
+
+describe('tenantFromJson / tenantToJson', () => {
+  it('round-trips a tenant through its TenantConfig JSON', () => {
+    const tenant = parseTenant(
+      encode({ ...validPayload, timeZone: 'Asia/Tokyo', notesHasContent: false }),
+    );
+    expect(tenant).not.toBeNull();
+    if (!tenant) return;
+    expect(tenantFromJson(tenantToJson(tenant))).toEqual(tenant);
+  });
+
+  it('writes the header field names, and omits optional fields that are absent', () => {
+    const tenant = parseTenant(encode(validPayload));
+    if (!tenant) throw new Error('expected a tenant');
+    expect(JSON.parse(tenantToJson(tenant))).toEqual(validPayload);
+  });
+
+  it('returns null for JSON that is not an object, instead of throwing', () => {
+    for (const json of ['null', '42', '"text"', 'not json']) {
+      expect(tenantFromJson(json)).toBeNull();
+    }
   });
 });

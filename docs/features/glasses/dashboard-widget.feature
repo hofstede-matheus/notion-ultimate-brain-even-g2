@@ -1,0 +1,85 @@
+@glasses @tasks @widget
+Feature: The Inbox widget on the Dashboard
+
+  The Tasks Inbox can sit on the glasses Dashboard as a card, next to the built-in widgets. It
+  shows the same tasks as Tasks → Inbox, oldest first, and refreshes on its own every few minutes
+  while the Even app is running on the phone. The card is for glancing: tapping it does nothing.
+
+  Background:
+    Given I added the Ultimate Brain widget to my Dashboard
+
+  Scenario: The card lists the inbox
+    Given my inbox has these tasks, oldest first:
+      | task          |
+      | Buy milk      |
+      | Call the bank |
+    When I look at the Dashboard
+    Then the widget shows:
+      """
+      INBOX (2)
+
+      Buy milk
+      Call the bank
+      """
+
+  Scenario: Expanding the card shows the same list, wider
+    Given my inbox has the task "Book dentist appointment"
+    When I expand the widget
+    Then the widget shows "INBOX (1)" and "Book dentist appointment"
+
+  Scenario: An empty inbox
+    Given my inbox is empty
+    When I look at the Dashboard
+    Then the widget shows:
+      """
+      INBOX (0)
+
+      Inbox is empty
+      """
+
+  Scenario: More tasks than fit
+    Given my inbox has 9 tasks
+    When I look at the Dashboard
+    Then the widget shows the 6 oldest tasks
+    And the last line says "+3 more"
+
+  Scenario: A very large inbox
+    Given my inbox has more than 100 tasks
+    When I look at the Dashboard
+    Then the title says "INBOX (100+)"
+    And the last line says "+94+ more"
+
+  Scenario: A long task name
+    Given my inbox has a task whose name is wider than the card
+    When I look at the Dashboard
+    Then that task takes one line, cut off at the edge of the card
+
+  Scenario: Not connected yet
+    Given I have not opened Ultimate Brain on my phone since installing or updating it
+    When I look at the Dashboard
+    Then the widget shows:
+      """
+      INBOX
+
+      Open Ultimate Brain to connect
+      """
+
+  Scenario: Connecting happens by opening the app
+    Given the widget says "Open Ultimate Brain to connect"
+    When I open Ultimate Brain on my phone with my Notion settings already saved
+    Then the widget starts showing my inbox
+
+  Scenario: Changing settings moves the widget too
+    Given the widget shows my inbox
+    When I save different Notion settings on the phone
+    Then the widget shows the inbox of the new Tasks database
+
+  Scenario: A failed refresh keeps the last list
+    Given the widget shows my inbox
+    When a refresh fails
+    Then the widget keeps showing the list it had
+
+  Scenario: Filing a task takes it off the widget
+    Given the widget shows "Buy milk"
+    When I file "Buy milk" under a project
+    Then after the next refresh the widget no longer shows "Buy milk"

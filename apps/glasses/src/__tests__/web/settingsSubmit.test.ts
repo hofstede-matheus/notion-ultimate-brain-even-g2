@@ -62,6 +62,9 @@ function deps(overrides: Partial<CommitDeps> = {}): CommitDeps & { calls: string
     refreshVoiceStatus: vi.fn(async () => {
       calls.push('refreshVoiceStatus');
     }),
+    refreshWidgetToken: vi.fn(async () => {
+      calls.push('refreshWidgetToken');
+    }),
     ...overrides,
   };
 }
@@ -76,6 +79,7 @@ describe('commitSettings', () => {
       saveDbPickerState: vi.fn(() => never<void>()),
       saveVoiceConfig: vi.fn(() => never<void>()),
       refreshVoiceStatus: vi.fn(() => never<void>()),
+      refreshWidgetToken: vi.fn(() => never<void>()),
     });
 
     commitSettings(INPUT, d);
@@ -103,6 +107,17 @@ describe('commitSettings', () => {
     expect(d.saveDbPickerState).toHaveBeenCalledWith(INPUT.picker);
     expect(d.saveVoiceConfig).toHaveBeenCalledWith(INPUT.voiceCfg);
     expect(d.refreshVoiceStatus).toHaveBeenCalledWith(INPUT.voiceCfg);
+  });
+
+  it('re-mints the widget token, only after the new config is applied', () => {
+    // The mint request is authenticated with getTenantHeader() — run before setTenantConfig,
+    // it would seal the *previous* config into the widget's token.
+    const d = deps();
+
+    commitSettings(INPUT, d);
+
+    expect(d.refreshWidgetToken).toHaveBeenCalledTimes(1);
+    expect(d.calls.indexOf('setTenantConfig')).toBeLessThan(d.calls.indexOf('refreshWidgetToken'));
   });
 
   it('records a Notes database without Content as notesHasContent: false (issue #54)', () => {

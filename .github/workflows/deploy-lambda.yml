@@ -71,4 +71,8 @@ jobs:
         working-directory: apps/server/terraform
         env:
           TF_TOKEN_app_terraform_io: ${{ secrets.TF_API_TOKEN }}
+          # Seals the Dashboard widget's tokens (terraform/main.tf's
+          # widget_token_key). Read as a TF_VAR_ because Terraform runs here,
+          # with Terraform Cloud holding only state. Unset → widget routes 503.
+          TF_VAR_widget_token_key: ${{ secrets.WIDGET_TOKEN_KEY }}
         run: terraform apply -input=false -auto-approve
