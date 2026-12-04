@@ -44,11 +44,28 @@ resource "aws_lambda_function" "notion_backend" {
 
   role = aws_iam_role.lambda.arn
 
-  # No environment variables, deliberately. The function's logging guarantee is
-  # published on the landing page's legal.html: nothing on success, and no user
-  # data on failure. Don't add a verbosity flag here — a promise that a deploy
-  # variable can switch off isn't a promise. If logging needs to change, that's
-  # a code change in src/lambda/logger.ts, with tests to argue with.
+  # The only environment variable is the widget-token secret. No logging or
+  # verbosity switches, deliberately: the function's logging guarantee is
+  # published on the landing page's legal.html — nothing on success, and no user
+  # data on failure. A promise that a deploy variable can switch off isn't a
+  # promise. If logging needs to change, that's a code change in
+  # src/lambda/logger.ts, with tests to argue with.
+  environment {
+    variables = {
+      WIDGET_TOKEN_KEY = var.widget_token_key
+    }
+  }
+}
+
+# Seals the Dashboard widget's tokens (src/widget-token.ts): 32 random bytes,
+# base64 (`openssl rand -base64 32`). CI passes the WIDGET_TOKEN_KEY GitHub
+# secret as TF_VAR_widget_token_key (.github/workflows/deploy-lambda.yml).
+# Empty leaves the widget routes answering 503 rather than failing the deploy. Changing it invalidates every widget token —
+# each user's widget recovers the next time they open the app.
+variable "widget_token_key" {
+  type      = string
+  sensitive = true
+  default   = ""
 }
 
 resource "aws_lambda_function_url" "notion_backend" {

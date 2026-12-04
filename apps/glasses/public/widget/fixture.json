@@ -1,0 +1,17 @@
+{
+  "config": {
+    "token": "v1.preview"
+  },
+  "response": {
+    "title": "INBOX (9)",
+    "rows": [
+      "Buy milk",
+      "Call the bank about the card",
+      "Book dentist appointment",
+      "Reply to Ana's email",
+      "Renew passport",
+      "Water the plants",
+      "+3 more"
+    ]
+  }
+}

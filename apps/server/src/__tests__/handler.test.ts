@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { APIErrorCode, APIResponseError } from '@notionhq/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -29,6 +30,7 @@ vi.mock('../lambda/logger', async (importOriginal) => {
 
 import { handler, type LambdaFunctionUrlEvent } from '../lambda/handler';
 import { createNotionClient } from '../notion-client';
+import { sealTenant } from '../widget-token';
 
 function tenantHeader(): string {
   return Buffer.from(
@@ -127,6 +129,103 @@ describe('lambda handler', () => {
     const res = await handler(event({ rawPath: '/api/databases' }));
     expect(res.statusCode).toBe(401);
     expect(JSON.parse(res.body)).toEqual({ error: 'Missing or invalid Notion token' });
+  });
+
+  describe('widget routes', () => {
+    const key = randomBytes(32);
+    const tenant = {
+      token: 'secret',
+      db: { tasks: 'tasks-id', notes: 'notes-id', projects: 'projects-id', tags: 'tags-id' },
+    };
+
+    beforeEach(() => {
+      vi.stubEnv('WIDGET_TOKEN_KEY', key.toString('base64'));
+    });
+    afterEach(() => {
+      vi.unstubAllEnvs();
+    });
+
+    function widgetEvent(token?: string): LambdaFunctionUrlEvent {
+      return event({
+        rawPath: '/api/widget/inbox',
+        queryStringParameters: token === undefined ? {} : { token },
+      });
+    }
+
+    it('mints a token from X-Notion-Config that the widget route accepts', async () => {
+      const minted = await handler(
+        event({
+          requestContext: { http: { method: 'POST' } },
+          rawPath: '/api/widget/token',
+          headers: { 'x-notion-config': tenantHeader() },
+        }),
+      );
+      expect(minted.statusCode).toBe(200);
+      const { token } = JSON.parse(minted.body);
+
+      const res = await handler(widgetEvent(token));
+      expect(res.statusCode).toBe(200);
+      expect(JSON.parse(res.body)).toEqual({
+        title: 'INBOX (0)',
+        rows: ['Inbox is empty', '', '', '', '', '', ''],
+      });
+      expect(createNotionClient).toHaveBeenLastCalledWith('secret');
+    });
+
+    it('reads the token from ?token=, with no headers at all', async () => {
+      const res = await handler({ ...widgetEvent(sealTenant(tenant, key)), headers: undefined });
+      expect(res.statusCode).toBe(200);
+    });
+
+    it('401s a missing or forged token, and never reaches Notion', async () => {
+      for (const token of [undefined, 'v1.forged', sealTenant(tenant, randomBytes(32))]) {
+        const res = await handler(widgetEvent(token));
+        expect(res.statusCode).toBe(401);
+        expect(JSON.parse(res.body)).toEqual({ error: 'Missing or invalid widget token' });
+      }
+      expect(createNotionClient).not.toHaveBeenCalled();
+    });
+
+    it('does not accept X-Notion-Config in place of a widget token', async () => {
+      const res = await handler({
+        ...widgetEvent(),
+        headers: { 'x-notion-config': tenantHeader() },
+      });
+      expect(res.statusCode).toBe(401);
+    });
+
+    it('answers 503 on both routes when the server has no widget key', async () => {
+      const token = sealTenant(tenant, key);
+      vi.stubEnv('WIDGET_TOKEN_KEY', '');
+
+      const inbox = await handler(widgetEvent(token));
+      const mint = await handler(
+        event({
+          requestContext: { http: { method: 'POST' } },
+          rawPath: '/api/widget/token',
+          headers: { 'x-notion-config': tenantHeader() },
+        }),
+      );
+      expect(inbox.statusCode).toBe(503);
+      expect(mint.statusCode).toBe(503);
+    });
+
+    it('never logs the token, only the route pattern', async () => {
+      const token = sealTenant(tenant, key);
+      query.mockRejectedValueOnce(new Error('notion down'));
+
+      const res = await handler(widgetEvent(token));
+      expect(res.statusCode).toBe(500);
+
+      const [entry] = logError.mock.calls[0];
+      expect(entry).toEqual({
+        method: 'GET',
+        route: '/api/widget/inbox',
+        status: 500,
+        errorCode: 'unhandled_error',
+      });
+      expect(JSON.stringify(logError.mock.calls)).not.toContain(token);
+    });
   });
 
   // What actually reaches CloudWatch. These guard the promise made on the

@@ -1,0 +1,172 @@
+/**
+ * public/widget/ — the Dashboard widget's declarative files. No code of ours runs for the widget:
+ * the Even phone app parses these JSON files, so this test (plus `evenhub pack`'s validator) is
+ * the only check they get before a phone. Rules from the widget docs (CLI 0.3.x validation):
+ * ≤ 8 text containers per view, unique names, inside the view, text height a multiple of 28,
+ * interval ≥ 60 s, legacy keys equal to the new ones, initial content ≤ 32 bytes.
+ */
+
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+import { WIDGET_TOKEN_KEY } from '../../web/services/widget-token';
+
+interface TextObject {
+  containerID: number;
+  containerName: string;
+  xPosition: number;
+  yPosition: number;
+  width: number;
+  height: number;
+  content: string;
+}
+
+interface View {
+  containerTotalNum: number;
+  textObject: TextObject[];
+  imageObject: unknown[];
+}
+
+function readJson<T>(relative: string): T {
+  return JSON.parse(readFileSync(fileURLToPath(new URL(relative, import.meta.url)), 'utf-8'));
+}
+
+const layout = readJson<Record<'card' | 'expanded', View>>('../../../public/widget/layout.json');
+const manifest = readJson<{
+  layout: string;
+  config: { token: { source: { localStorage: string }; required: boolean } };
+  interval: { seconds: number };
+  data: {
+    interval: number;
+    endpoint: string;
+    request: { method: string; url: string; query: Record<string, { from: string }> };
+    responseMap: Record<string, string>;
+  };
+  defaultData: { response: { title: string; rows: string[] } };
+  bindings: Record<string, { from: string }>;
+}>('../../../public/widget/manifest.json');
+const fixture = readJson<{ response: { title: string; rows: string[] } }>(
+  '../../../public/widget/fixture.json',
+);
+const appJson = readJson<{
+  min_sdk_version: string;
+  permissions: { name: string; whitelist?: string[] }[];
+}>('../../../app.json');
+
+const VIEW_SIZE = { card: { w: 352, h: 288 }, expanded: { w: 576, h: 288 } };
+const LINE_HEIGHT = 28;
+const ROWS = 7; // apps/server/src/widget-format.ts's WIDGET_ROWS
+
+describe('widget layout.json', () => {
+  for (const name of ['card', 'expanded'] as const) {
+    describe(name, () => {
+      const view = layout[name];
+
+      it('declares its container count and stays within 8 text / 4 image containers', () => {
+        expect(view.containerTotalNum).toBe(view.textObject.length + view.imageObject.length);
+        expect(view.textObject.length).toBeLessThanOrEqual(8);
+        expect(view.imageObject.length).toBeLessThanOrEqual(4);
+      });
+
+      it('has a title plus one container per server row', () => {
+        expect(view.textObject.map((t) => t.containerName)).toEqual([
+          'ub-w-title',
+          ...Array.from({ length: ROWS }, (_, i) => `ub-w-row${i + 1}`),
+        ]);
+      });
+
+      it('uses unique IDs and names of at most 16 characters', () => {
+        const ids = view.textObject.map((t) => t.containerID);
+        const names = view.textObject.map((t) => t.containerName);
+        expect(new Set(ids).size).toBe(ids.length);
+        expect(new Set(names).size).toBe(names.length);
+        for (const n of names) expect(n.length).toBeLessThanOrEqual(16);
+      });
+
+      it('keeps every container inside the view, one line tall, without overlaps', () => {
+        const { w, h } = VIEW_SIZE[name];
+        const sorted = [...view.textObject].sort((a, b) => a.yPosition - b.yPosition);
+        sorted.forEach((t, i) => {
+          expect(t.xPosition).toBeGreaterThanOrEqual(0);
+          expect(t.yPosition).toBeGreaterThanOrEqual(0);
+          expect(t.xPosition + t.width).toBeLessThanOrEqual(w);
+          expect(t.yPosition + t.height).toBeLessThanOrEqual(h);
+          // One line exactly: a longer name clips instead of wrapping into the next row.
+          expect(t.height).toBe(LINE_HEIGHT);
+          const next = sorted[i + 1];
+          if (next) expect(t.yPosition + t.height).toBeLessThanOrEqual(next.yPosition);
+        });
+      });
+
+      it('keeps initial content within 32 UTF-8 bytes', () => {
+        for (const t of view.textObject) {
+          expect(Buffer.byteLength(t.content, 'utf8')).toBeLessThanOrEqual(32);
+        }
+      });
+    });
+  }
+
+  it('uses the same container names in both views, so they share bindings', () => {
+    const names = (v: View) => v.textObject.map((t) => t.containerName);
+    expect(names(layout.expanded)).toEqual(names(layout.card));
+  });
+});
+
+describe('widget manifest.json', () => {
+  it('points at layout.json', () => {
+    expect(manifest.layout).toBe('layout.json');
+  });
+
+  it('reads the token from the key the plugin saves it under', () => {
+    expect(manifest.config.token.source.localStorage).toBe(WIDGET_TOKEN_KEY);
+    expect(manifest.config.token.required).toBe(true);
+  });
+
+  it('GETs /api/widget/inbox with the token as ?token=', () => {
+    expect(manifest.data.request.method).toBe('GET');
+    expect(new URL(manifest.data.endpoint).pathname).toBe('/api/widget/inbox');
+    expect(manifest.data.request.query).toEqual({ token: { from: 'config.token' } });
+  });
+
+  it('calls an HTTPS host the app is already allowed to reach', () => {
+    const endpoint = new URL(manifest.data.endpoint);
+    const whitelist = appJson.permissions.find((p) => p.name === 'network')?.whitelist ?? [];
+    expect(endpoint.protocol).toBe('https:');
+    expect(whitelist).toContain(endpoint.origin);
+  });
+
+  it('keeps the legacy copies equal to the new keys, and refreshes no faster than 60 s', () => {
+    expect(manifest.data.request.url).toBe(manifest.data.endpoint);
+    expect(manifest.interval.seconds).toBe(manifest.data.interval);
+    expect(manifest.data.interval).toBeGreaterThanOrEqual(60);
+  });
+
+  it('maps every server row and binds every container', () => {
+    expect(manifest.data.responseMap).toEqual({
+      title: '$.title',
+      ...Object.fromEntries(
+        Array.from({ length: ROWS }, (_, i) => [`row${i + 1}`, `$.rows[${i}]`]),
+      ),
+    });
+    const containers = layout.card.textObject.map((t) => t.containerName);
+    expect(Object.keys(manifest.bindings).sort()).toEqual([...containers].sort());
+    for (const { from } of Object.values(manifest.bindings)) {
+      expect(Object.keys(manifest.data.responseMap)).toContain(from.replace(/^data\./, ''));
+    }
+  });
+
+  it('gives defaultData and the fixture the server response shape', () => {
+    for (const { response } of [manifest.defaultData, fixture]) {
+      expect(typeof response.title).toBe('string');
+      expect(response.rows).toHaveLength(ROWS);
+    }
+  });
+});
+
+describe('app.json', () => {
+  it('requires an SDK new enough for widgets (0.0.16)', () => {
+    const [major, minor, patch] = appJson.min_sdk_version.split('.').map(Number);
+    expect([major, minor, patch]).toEqual([0, 0, expect.any(Number)]);
+    expect(patch).toBeGreaterThanOrEqual(16);
+  });
+});

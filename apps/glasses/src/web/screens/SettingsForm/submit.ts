@@ -16,7 +16,7 @@
  * The durable copies (storage, voice config, the voice backend itself) are
  * all fire-and-forget from here: saveStoredConfig and saveVoiceConfig already
  * swallow their own failures internally (see web/services/config.ts and
- * voice-config.ts), and refreshVoiceStatus owns its whole failure surface —
+ * voice-config.ts), and refreshVoiceStatus and refreshWidgetToken own their whole failure surface —
  * awaiting any of them would observe nothing a caller could act on.
  */
 
@@ -48,6 +48,8 @@ export interface CommitDeps {
   saveDbPickerState: (state: DbPickerState) => Promise<void>;
   saveVoiceConfig: (cfg: VoiceConfig) => Promise<void>;
   refreshVoiceStatus: (cfg: VoiceConfig) => Promise<void>;
+  /** Re-mints the Dashboard widget's token for the new config (web/services/widget-token.ts). */
+  refreshWidgetToken: () => Promise<void>;
 }
 
 /**
@@ -74,4 +76,6 @@ export function commitSettings(input: CommitInput, deps: CommitDeps): void {
   void deps.saveDbPickerState(input.picker);
   void deps.saveVoiceConfig(input.voiceCfg);
   void deps.refreshVoiceStatus(input.voiceCfg);
+  // After setTenantConfig: the mint request carries the new config's header.
+  void deps.refreshWidgetToken();
 }

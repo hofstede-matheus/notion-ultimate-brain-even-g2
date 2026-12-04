@@ -1,8 +1,10 @@
+import { randomBytes } from 'node:crypto';
 import { APIErrorCode, APIResponseError, type Client, RequestTimeoutError } from '@notionhq/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Route, RouteContext } from '../routes';
 import { invokeRoute, ROUTES } from '../routes';
-import type { TenantDb } from '../tenant';
+import type { Tenant, TenantDb } from '../tenant';
+import { unsealTenant } from '../widget-token';
 
 const db: TenantDb = {
   tasks: 'tasks-db',
@@ -867,5 +869,76 @@ describe('GET /api/pages/:id', () => {
 
     expect(notion.pages.retrieve).toHaveBeenCalledWith({ page_id: 'p1' });
     expect(res).toEqual({ status: 200, body: page });
+  });
+});
+
+describe('widget routes', () => {
+  const key = randomBytes(32);
+  const tenant: Tenant = { token: 'ntn_secret', db, timeZone: 'Europe/Lisbon' };
+
+  beforeEach(() => {
+    vi.stubEnv('WIDGET_TOKEN_KEY', key.toString('base64'));
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  describe('POST /api/widget/token', () => {
+    it('seals the requesting tenant into a token the widget route can open', async () => {
+      const res = await route('POST', '/api/widget/token').handler(ctx(fakeNotion(), { tenant }));
+
+      expect(res.status).toBe(200);
+      const { token } = res.body as { token: string };
+      expect(token).not.toContain(tenant.token);
+      expect(unsealTenant(token, key)).toEqual(tenant);
+    });
+
+    it('answers 503 when the server has no widget key', async () => {
+      vi.stubEnv('WIDGET_TOKEN_KEY', '');
+      const res = await route('POST', '/api/widget/token').handler(ctx(fakeNotion(), { tenant }));
+      expect(res.status).toBe(503);
+    });
+  });
+
+  describe('GET /api/widget/inbox', () => {
+    it('sends exactly the query the app sends for the Tasks Inbox', async () => {
+      const app = fakeNotion();
+      const widget = fakeNotion();
+      for (const notion of [app, widget]) {
+        notion.databases.query.mockResolvedValue({
+          results: [],
+          has_more: false,
+          next_cursor: null,
+        });
+      }
+
+      await route('GET', '/api/tasks/inbox').handler(ctx(app, { timeZone: 'Europe/Lisbon' }));
+      await route('GET', '/api/widget/inbox').handler(ctx(widget, { timeZone: 'Europe/Lisbon' }));
+
+      expect(widget.databases.query.mock.calls[0][0]).toEqual(app.databases.query.mock.calls[0][0]);
+      expect(widget.databases.query).toHaveBeenCalledWith(
+        expect.objectContaining({
+          database_id: 'tasks-db',
+          page_size: 100,
+          start_cursor: undefined,
+        }),
+      );
+    });
+
+    it('returns the inbox as widget display strings', async () => {
+      const notion = fakeNotion();
+      notion.databases.query.mockResolvedValue({
+        results: [titlePage('t1', 'Buy milk'), titlePage('t2', 'Call the bank')],
+        has_more: false,
+        next_cursor: null,
+      });
+
+      const res = await route('GET', '/api/widget/inbox').handler(ctx(notion));
+
+      expect(res).toEqual({
+        status: 200,
+        body: { title: 'INBOX (2)', rows: ['Buy milk', 'Call the bank', '', '', '', '', ''] },
+      });
+    });
   });
 });

@@ -57,9 +57,11 @@ export default defineConfig(({ command }) => {
     // (src/web/) — without this, Vite's default envDir (= root) would never
     // find them and import.meta.env.VITE_* would always be undefined.
     envDir: '../..',
-    // Nothing to copy: the only static asset was the 39 MB voice model, which is
-    // now downloaded at runtime (see src/voice-model.ts).
-    publicDir: false,
+    // Copied verbatim to dist/: just the Dashboard widget's declarative files
+    // (public/widget/ → dist/widget/, next to the entrypoint, where the Even app
+    // looks for them). The voice model is downloaded at runtime instead (see
+    // src/voice-model.ts).
+    publicDir: '../../public',
     build: {
       outDir: '../../dist',
       emptyOutDir: true,

@@ -126,8 +126,9 @@ when a git diff touches glasses source, `packages/**`, lockfiles, or
 
 - **Server is a proxy; the client decides.** A handler attaches the tenant token, calls
   Notion, and returns the response — nothing more. Parsing, formatting, display pagination,
-  and caching run on the device. The deliberate exception is `src/mappers.ts`, which shrinks
-  Notion objects to list-row fields to cut payload size. Don't add business logic to the
+  and caching run on the device. The deliberate exceptions are `src/mappers.ts`, which shrinks
+  Notion objects to list-row fields to cut payload size, and the Dashboard widget's
+  `src/widget-format.ts`, since a widget runs no client code. Don't add business logic to the
   server without a payload/latency reason.
 - **Formatting/linting is Biome** (`biome.json`). **TypeScript strict** everywhere. No new
   `any`. Run `pnpm lint` before finishing.

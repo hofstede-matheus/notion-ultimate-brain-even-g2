@@ -1,0 +1,72 @@
+{
+  "layout": "layout.json",
+  "config": {
+    "token": {
+      "type": "string",
+      "source": {
+        "localStorage": "notionultimatebrain:widget-token"
+      },
+      "required": true,
+      "maxLength": 2048
+    }
+  },
+  "interval": {
+    "seconds": 300
+  },
+  "data": {
+    "interval": 300,
+    "endpoint": "https://bfh6yxf7bgbddlc2bijzj5jygq0ouoyc.lambda-url.us-east-1.on.aws/api/widget/inbox",
+    "request": {
+      "method": "GET",
+      "url": "https://bfh6yxf7bgbddlc2bijzj5jygq0ouoyc.lambda-url.us-east-1.on.aws/api/widget/inbox",
+      "query": {
+        "token": {
+          "from": "config.token"
+        }
+      }
+    },
+    "responseMap": {
+      "title": "$.title",
+      "row1": "$.rows[0]",
+      "row2": "$.rows[1]",
+      "row3": "$.rows[2]",
+      "row4": "$.rows[3]",
+      "row5": "$.rows[4]",
+      "row6": "$.rows[5]",
+      "row7": "$.rows[6]"
+    }
+  },
+  "defaultData": {
+    "config": {},
+    "response": {
+      "title": "INBOX",
+      "rows": ["Open Ultimate Brain to connect", "", "", "", "", "", ""]
+    }
+  },
+  "bindings": {
+    "ub-w-title": {
+      "from": "data.title"
+    },
+    "ub-w-row1": {
+      "from": "data.row1"
+    },
+    "ub-w-row2": {
+      "from": "data.row2"
+    },
+    "ub-w-row3": {
+      "from": "data.row3"
+    },
+    "ub-w-row4": {
+      "from": "data.row4"
+    },
+    "ub-w-row5": {
+      "from": "data.row5"
+    },
+    "ub-w-row6": {
+      "from": "data.row6"
+    },
+    "ub-w-row7": {
+      "from": "data.row7"
+    }
+  }
+}

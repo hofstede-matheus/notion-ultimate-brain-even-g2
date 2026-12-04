@@ -34,14 +34,22 @@ function isNonEmptyString(v: unknown): v is string {
  */
 export function parseTenant(headerValue: string | undefined | string[]): Tenant | null {
   if (typeof headerValue !== 'string' || !headerValue) return null;
+  return tenantFromJson(Buffer.from(headerValue, 'base64').toString('utf-8'));
+}
 
+/**
+ * Validate a TenantConfig JSON string into a Tenant — the header's payload, and
+ * also what a widget token (widget-token.ts) seals. Null on any missing/malformed field.
+ */
+export function tenantFromJson(json: string): Tenant | null {
   let payload: TenantHeaderPayload;
   try {
-    const raw = Buffer.from(headerValue, 'base64').toString('utf-8');
-    payload = JSON.parse(raw);
+    payload = JSON.parse(json);
   } catch {
     return null;
   }
+  // `null` is valid JSON that can't be destructured; any other non-object just fails the checks.
+  if (payload === null) return null;
 
   const { token, tasksDb, notesDb, projectsDb, tagsDb, timeZone, notesHasContent } = payload;
   if (
@@ -74,4 +82,18 @@ export function parseTenant(headerValue: string | undefined | string[]): Tenant 
  */
 export function parseToken(headerValue: string | undefined | string[]): string | null {
   return isNonEmptyString(headerValue) ? headerValue : null;
+}
+
+/** The inverse of tenantFromJson: a Tenant back to its TenantConfig JSON. */
+export function tenantToJson(tenant: Tenant): string {
+  const config: TenantConfig = {
+    token: tenant.token,
+    tasksDb: tenant.db.tasks,
+    notesDb: tenant.db.notes,
+    projectsDb: tenant.db.projects,
+    tagsDb: tenant.db.tags,
+    ...(tenant.timeZone ? { timeZone: tenant.timeZone } : {}),
+    ...(tenant.notesHasContent === false ? { notesHasContent: false } : {}),
+  };
+  return JSON.stringify(config);
 }

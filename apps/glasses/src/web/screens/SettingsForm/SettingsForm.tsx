@@ -19,6 +19,7 @@ import {
   saveStoredConfig,
 } from '../../services/config';
 import { fetchDatabases, InvalidTokenError } from '../../services/databases';
+import { refreshWidgetToken } from '../../services/widget-token';
 import { LogConsole } from './components/LogConsole';
 import { VoiceSection } from './components/VoiceSection';
 import {
@@ -203,6 +204,7 @@ export function SettingsForm({ showLog, onVersionTap }: SettingsFormProps) {
         saveDbPickerState,
         saveVoiceConfig,
         refreshVoiceStatus,
+        refreshWidgetToken,
       },
     );
   }

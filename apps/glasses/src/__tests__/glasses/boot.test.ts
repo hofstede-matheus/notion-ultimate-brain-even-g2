@@ -59,6 +59,12 @@ vi.mock('../../web/services/databases', () => ({
   InvalidTokenError: class InvalidTokenError extends Error {},
 }));
 
+// The mint itself is covered in web/widgetToken.test.ts; here only *whether* boot starts it.
+const mockEnsureWidgetToken = vi.fn().mockResolvedValue(undefined);
+vi.mock('../../web/services/widget-token', () => ({
+  ensureWidgetToken: mockEnsureWidgetToken,
+}));
+
 const { boot } = await import('../../boot');
 
 const tenantConfig = (suffix: string): TenantConfig => ({
@@ -187,5 +193,41 @@ describe('boot', () => {
     expect(state.configSuspect).toBe(false);
     expect(state.screen).toBe('menu');
     expect(bridge.rebuildPageContainer).toHaveBeenCalled();
+  });
+
+  it('makes sure the Dashboard widget has a token once a stored config is applied', async () => {
+    vi.useFakeTimers();
+    mocks.bridge = makeMockBridge();
+    mocks.loadStoredConfig.mockResolvedValue(tenantConfig('stored'));
+
+    await boot();
+    await vi.advanceTimersByTimeAsync(BOOT_SPLASH_MIN_MS);
+
+    expect(mockEnsureWidgetToken).toHaveBeenCalledTimes(1);
+  });
+
+  it('still reaches the menu when the widget token cannot be minted', async () => {
+    vi.useFakeTimers();
+    mocks.bridge = makeMockBridge();
+    mocks.loadStoredConfig.mockResolvedValue(tenantConfig('stored'));
+    // ensureWidgetToken swallows its own failures; a hung request must not gate the menu either.
+    mockEnsureWidgetToken.mockReturnValueOnce(new Promise(() => {}));
+
+    await boot();
+    await vi.advanceTimersByTimeAsync(BOOT_SPLASH_MIN_MS);
+
+    expect(state.screen).toBe('menu');
+  });
+
+  it('leaves the widget token to Settings when the config had to be prompted for', async () => {
+    vi.useFakeTimers();
+    mocks.bridge = makeMockBridge();
+    mocks.loadStoredConfig.mockResolvedValue(null);
+    vi.mocked(promptForConfig).mockResolvedValueOnce(true);
+
+    await boot();
+    await vi.advanceTimersByTimeAsync(BOOT_SPLASH_MIN_MS);
+
+    expect(mockEnsureWidgetToken).not.toHaveBeenCalled();
   });
 });

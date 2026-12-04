@@ -1,0 +1,158 @@
+{
+  "card": {
+    "containerTotalNum": 8,
+    "textObject": [
+      {
+        "containerID": 1,
+        "containerName": "ub-w-title",
+        "xPosition": 12,
+        "yPosition": 12,
+        "width": 328,
+        "height": 28,
+        "content": "INBOX"
+      },
+      {
+        "containerID": 2,
+        "containerName": "ub-w-row1",
+        "xPosition": 12,
+        "yPosition": 52,
+        "width": 328,
+        "height": 28,
+        "content": ""
+      },
+      {
+        "containerID": 3,
+        "containerName": "ub-w-row2",
+        "xPosition": 12,
+        "yPosition": 80,
+        "width": 328,
+        "height": 28,
+        "content": ""
+      },
+      {
+        "containerID": 4,
+        "containerName": "ub-w-row3",
+        "xPosition": 12,
+        "yPosition": 108,
+        "width": 328,
+        "height": 28,
+        "content": ""
+      },
+      {
+        "containerID": 5,
+        "containerName": "ub-w-row4",
+        "xPosition": 12,
+        "yPosition": 136,
+        "width": 328,
+        "height": 28,
+        "content": ""
+      },
+      {
+        "containerID": 6,
+        "containerName": "ub-w-row5",
+        "xPosition": 12,
+        "yPosition": 164,
+        "width": 328,
+        "height": 28,
+        "content": ""
+      },
+      {
+        "containerID": 7,
+        "containerName": "ub-w-row6",
+        "xPosition": 12,
+        "yPosition": 192,
+        "width": 328,
+        "height": 28,
+        "content": ""
+      },
+      {
+        "containerID": 8,
+        "containerName": "ub-w-row7",
+        "xPosition": 12,
+        "yPosition": 220,
+        "width": 328,
+        "height": 28,
+        "content": ""
+      }
+    ],
+    "imageObject": []
+  },
+  "expanded": {
+    "containerTotalNum": 8,
+    "textObject": [
+      {
+        "containerID": 1,
+        "containerName": "ub-w-title",
+        "xPosition": 24,
+        "yPosition": 12,
+        "width": 528,
+        "height": 28,
+        "content": "INBOX"
+      },
+      {
+        "containerID": 2,
+        "containerName": "ub-w-row1",
+        "xPosition": 24,
+        "yPosition": 52,
+        "width": 528,
+        "height": 28,
+        "content": ""
+      },
+      {
+        "containerID": 3,
+        "containerName": "ub-w-row2",
+        "xPosition": 24,
+        "yPosition": 80,
+        "width": 528,
+        "height": 28,
+        "content": ""
+      },
+      {
+        "containerID": 4,
+        "containerName": "ub-w-row3",
+        "xPosition": 24,
+        "yPosition": 108,
+        "width": 528,
+        "height": 28,
+        "content": ""
+      },
+      {
+        "containerID": 5,
+        "containerName": "ub-w-row4",
+        "xPosition": 24,
+        "yPosition": 136,
+        "width": 528,
+        "height": 28,
+        "content": ""
+      },
+      {
+        "containerID": 6,
+        "containerName": "ub-w-row5",
+        "xPosition": 24,
+        "yPosition": 164,
+        "width": 528,
+        "height": 28,
+        "content": ""
+      },
+      {
+        "containerID": 7,
+        "containerName": "ub-w-row6",
+        "xPosition": 24,
+        "yPosition": 192,
+        "width": 528,
+        "height": 28,
+        "content": ""
+      },
+      {
+        "containerID": 8,
+        "containerName": "ub-w-row7",
+        "xPosition": 24,
+        "yPosition": 220,
+        "width": 528,
+        "height": 28,
+        "content": ""
+      }
+    ],
+    "imageObject": []
+  }
+}

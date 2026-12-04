@@ -9,8 +9,10 @@
  * here, check whether the client could do it instead; it almost always can.
  * See "Why the server stays a proxy" in the README.
  *
- * The one standing exception is the list-view mappers below, which trade a
- * little work here for a much smaller payload over a phone-tethered link.
+ * The standing exceptions are the list-view mappers below, which trade a
+ * little work here for a much smaller payload over a phone-tethered link, and
+ * the Dashboard widget's display strings (widget-format.ts) — a widget runs no
+ * client code, so there is no device to do that work on.
  */
 
 import { ROLE_REQUIREMENTS } from '@notion-ub/contracts';
@@ -32,7 +34,7 @@ import {
   pageToTask,
 } from './mappers';
 import { createNotionClient } from './notion-client';
-import type { TenantDb } from './tenant';
+import type { Tenant, TenantDb } from './tenant';
 import { parseTenant, parseToken } from './tenant';
 import {
   NOTE_VIEWS,
@@ -44,6 +46,8 @@ import {
   TASK_VIEWS,
   type ViewConfig,
 } from './views';
+import { formatInboxWidget } from './widget-format';
+import { sealTenant, unsealTenant, widgetKey } from './widget-token';
 
 export interface RouteContext {
   params: Record<string, string>;
@@ -59,6 +63,8 @@ export interface RouteContext {
   // Notion's opaque pagination cursor (?cursor=... query param), when the
   // caller is resuming a list-view query past its first page.
   cursor?: string;
+  // The resolved tenant itself, for the one route that re-issues it (POST /api/widget/token).
+  tenant?: Tenant;
 }
 
 export interface RouteResult {
@@ -88,7 +94,9 @@ export interface Route {
   // 'tenant' (default, omit) requires the full X-Notion-Config header (token +
   // all 4 DB ids). 'token' requires only X-Notion-Token — for routes that run
   // before DB ids are known, like the settings form's database picker.
-  auth?: 'tenant' | 'token';
+  // 'widget' requires a sealed widget token in ?token= (widget-token.ts) — the
+  // Dashboard widget's requests come from the Even phone app, which sends no headers.
+  auth?: 'tenant' | 'token' | 'widget';
   handler: (ctx: RouteContext) => Promise<RouteResult>;
 }
 
@@ -181,12 +189,15 @@ export async function runRoute(
     tenantHeader,
     tokenHeader,
     cursor,
+    widgetToken,
   }: {
     params: Record<string, string>;
     body: unknown;
     tenantHeader: string | string[] | undefined;
     tokenHeader?: string | string[] | undefined;
     cursor?: string;
+    // ?token= — only read by 'widget'-auth routes.
+    widgetToken?: string;
   },
 ): Promise<RouteResult> {
   if (route.auth === 'token') {
@@ -197,11 +208,29 @@ export async function runRoute(
     return invokeRoute(route, { params, body, notion: createNotionClient(token), cursor });
   }
 
+  if (route.auth === 'widget') {
+    const key = widgetKey();
+    if (!key) return WIDGET_UNAVAILABLE;
+    const tenant = unsealTenant(widgetToken, key);
+    if (!tenant) {
+      return { status: 401, body: { error: 'Missing or invalid widget token' } };
+    }
+    // No cursor: the widget shows the first page only.
+    return invokeRoute(route, tenantContext(tenant, { params, body }));
+  }
+
   const tenant = parseTenant(tenantHeader);
   if (!tenant) {
     return { status: 401, body: { error: 'Missing or invalid Notion configuration' } };
   }
-  return invokeRoute(route, {
+  return invokeRoute(route, tenantContext(tenant, { params, body, cursor }));
+}
+
+function tenantContext(
+  tenant: Tenant,
+  { params, body, cursor }: Pick<RouteContext, 'params' | 'body' | 'cursor'>,
+): RouteContext {
+  return {
     params,
     body,
     notion: createNotionClient(tenant.token),
@@ -209,8 +238,15 @@ export async function runRoute(
     timeZone: tenant.timeZone,
     notesHasContent: tenant.notesHasContent,
     cursor,
-  });
+    tenant,
+  };
 }
+
+// WIDGET_TOKEN_KEY is unset or malformed: the server can't seal or open widget tokens.
+const WIDGET_UNAVAILABLE: RouteResult = {
+  status: 503,
+  body: { error: 'Widget is not configured on this server' },
+};
 
 type DbKey = keyof TenantDb;
 
@@ -238,6 +274,18 @@ function filterFor(view: ViewConfig, dbKey: DbKey, ctx: AuthedContext): NotionFi
 // place the two type worlds meet — without reaching for `any`.
 type NotionQueryFilter = Parameters<Client['databases']['query']>[0]['filter'];
 
+/** Runs one list view against this tenant's database — shared by the view routes and the widget. */
+function queryView(ctx: AuthedContext, view: ViewConfig, dbKey: DbKey) {
+  const filter = filterFor(view, dbKey, ctx);
+  return ctx.notion.databases.query({
+    database_id: ctx.db[dbKey],
+    filter: (filter ? translateFilter(filter, ctx.timeZone) : undefined) as NotionQueryFilter,
+    sorts: view.sorts,
+    start_cursor: ctx.cursor,
+    page_size: 100,
+  });
+}
+
 function buildViewRoutes(
   domain: string,
   dbKey: DbKey,
@@ -249,14 +297,7 @@ function buildViewRoutes(
     method: 'GET',
     path: `/api/${domain}/${view.path}`,
     handler: authed(async (ctx) => {
-      const filter = filterFor(view, dbKey, ctx);
-      const response = await ctx.notion.databases.query({
-        database_id: ctx.db[dbKey],
-        filter: (filter ? translateFilter(filter, ctx.timeZone) : undefined) as NotionQueryFilter,
-        sorts: view.sorts,
-        start_cursor: ctx.cursor,
-        page_size: 100,
-      });
+      const response = await queryView(ctx, view, dbKey);
       const pages = response.results as unknown as NotionPage[];
       return {
         status: 200,
@@ -631,6 +672,39 @@ const listDatabasesRoute: Route = {
   }),
 };
 
+// ---------------------------------------------------------------------------
+// Dashboard widget (apps/glasses/public/widget/)
+//
+// POST /api/widget/token — the plugin trades its tenant config for a sealed
+// token and saves it where the widget's config reads it.
+// GET /api/widget/inbox?token=… — called by the Even phone app on the widget's
+// refresh interval. The same query as GET /api/tasks/inbox (one page), returned
+// as display strings: see widget-format.ts for why that formatting lives here.
+// ---------------------------------------------------------------------------
+
+const INBOX_VIEW = TASK_VIEWS.find((view) => view.path === 'inbox') as ViewConfig;
+
+const widgetTokenRoute: Route = {
+  method: 'POST',
+  path: '/api/widget/token',
+  handler: authed(async (ctx) => {
+    const key = widgetKey();
+    if (!key || !ctx.tenant) return WIDGET_UNAVAILABLE;
+    return { status: 200, body: { token: sealTenant(ctx.tenant, key) } };
+  }),
+};
+
+const widgetInboxRoute: Route = {
+  method: 'GET',
+  path: '/api/widget/inbox',
+  auth: 'widget',
+  handler: authed(async (ctx) => {
+    const response = await queryView(ctx, INBOX_VIEW, 'tasks');
+    const tasks = (response.results as unknown as NotionPage[]).map(pageToTask);
+    return { status: 200, body: formatInboxWidget(tasks, response.has_more) };
+  }),
+};
+
 export const ROUTES: Route[] = [
   ...buildViewRoutes('tasks', 'tasks', TASK_VIEWS, 'tasks', pageToTask),
   ...buildViewRoutes('notes', 'notes', NOTE_VIEWS, 'notes', pageToNote),
@@ -648,4 +722,6 @@ export const ROUTES: Route[] = [
   pageMarkdownRoute,
   pageRoute,
   listDatabasesRoute,
+  widgetTokenRoute,
+  widgetInboxRoute,
 ];

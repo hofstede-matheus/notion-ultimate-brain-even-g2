@@ -20,6 +20,9 @@ SDK) and a React phone webview for status + Settings. Packaged as an `.ehpk`.
 - `src/` root — shared plumbing: `api.ts`, `state.ts`, `cache.ts`, `page-loader.ts`,
   `stt/`, `voice-config.ts`, `voice-model.ts`, `voice-runtime.ts`, `tenant-config.ts`,
   `boot.ts`, `logging/`.
+- `public/widget/` — the Dashboard widget (`manifest.json`, `layout.json`, `fixture.json`),
+  copied to `dist/widget/`. Declarative JSON, no code; its token is saved by
+  `src/web/services/widget-token.ts`.
 - `src/__tests__/` — unit tests, mirroring the source tree.
 - `src/__integration__/` — simulator e2e suite. Read its [README](src/__integration__/README.md)
   before adding a spec.
@@ -78,6 +81,12 @@ Env (see `.env.example`): `VITE_API_BASE` goes in `.env.production` (baked in at
   is a 1×1 placeholder on text-only screens for that reason. Calendar image containers are
   the exception (4-container cap). Don't switch bitmaps to PNG: 1-bit PNG renders solid
   green; use `glasses/bitmap/bmp.ts`.
+- **The Dashboard widget is not the plugin.** The simulator can't show it, and the phone
+  app — not our WebView — calls `GET /api/widget/inbox`. No list containers (≤ 8 text), text
+  rows 28px, data text ≤ 512 bytes, no expressions in bindings, interval ≥ 60 s. `evenhub pack`
+  (CLI 0.3.x) validates the files; `__tests__/widget/widget-files.test.ts` pins our own
+  rules (endpoint host whitelisted, storage key matches). Check it on a phone via Even Hub →
+  Developer hub → Widget preview (Even App 2.5.0+).
 - **Reader pages must not overflow.** Leftover overflow re-arms firmware scroll and swallows
   swipes (`READER_LINES_PER_PAGE` / `READER_CHARS_PER_LINE`).
 - **Speech:** `src/stt/` façades Vosk (on-device) and Soniox (cloud) over a shared session.

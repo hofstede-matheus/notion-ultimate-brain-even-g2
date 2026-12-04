@@ -11,6 +11,7 @@ import {
   showRetry,
 } from '@web/providers/uiController';
 import { loadStoredConfig } from '@web/services/config';
+import { ensureWidgetToken } from '@web/services/widget-token';
 import { BOOT_SPLASH_MIN_MS, BRIDGE_WAIT_TIMEOUT_MS } from './glasses/constants';
 import { attachGlassesListeners, showGlassesScreen } from './glasses/events';
 import { StartupRejectedError } from './glasses/render';
@@ -133,6 +134,9 @@ export async function boot(): Promise<void> {
         await reconfigure();
       } else {
         setTenantConfig(cfg);
+        // Off the critical path. A config saved before the Dashboard widget existed has no widget
+        // token yet; a prompted config got one from Settings' Save (SettingsForm/submit.ts).
+        void ensureWidgetToken();
       }
       trace.info('BOOT', `config source = ${cfgSource}`);
 

@@ -5,6 +5,7 @@ import type {
   Project,
   Tag,
   Task,
+  WidgetTokenResponse,
 } from '@notion-ub/contracts';
 import { trace } from './logging/trace';
 import { getTenantHeader } from './tenant-config';
@@ -324,4 +325,15 @@ export function fetchEntityTags(cursor?: string): Promise<PagedResult<Tag>> {
 
 export function fetchNotesForTag(tagId: string, cursor?: string): Promise<PagedResult<Note>> {
   return requestPage(`/api/notes/for-tag/${tagId}`, 'notes', cursor);
+}
+
+// ---------------------------------------------------------------------------
+// Dashboard widget
+// ---------------------------------------------------------------------------
+
+/** Trades the current tenant config for a sealed token the widget sends back (apps/server's
+ *  widget-token.ts). See web/services/widget-token.ts for where it's kept. */
+export async function fetchWidgetToken(): Promise<string> {
+  const { token } = await request<WidgetTokenResponse>('/api/widget/token', { method: 'POST' });
+  return token;
 }
