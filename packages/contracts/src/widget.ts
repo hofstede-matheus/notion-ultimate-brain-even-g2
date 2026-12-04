@@ -9,8 +9,19 @@ export interface WidgetTokenResponse {
   token: string;
 }
 
-/** `GET /api/widget/inbox` — the Tasks Inbox, one string per text row. */
+/**
+ * `GET /api/widget/inbox` — the Tasks Inbox, one field per text container. Flat on purpose: the
+ * phone's widget preview binds `data.<field>` straight against fixture/defaultData `response`,
+ * without applying `responseMap`, so each field must sit at the top level under the same name
+ * the manifest's responseMap gives it. An array (`rows[0]`) previewed as "resolved to nothing".
+ */
 export interface WidgetInboxResponse {
   title: string;
-  rows: string[];
+  row1: string;
+  row2: string;
+  row3: string;
+  row4: string;
+  row5: string;
+  row6: string;
+  row7: string;
 }

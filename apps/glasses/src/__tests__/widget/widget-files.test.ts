@@ -42,10 +42,10 @@ const manifest = readJson<{
     request: { method: string; url: string; query: Record<string, { from: string }> };
     responseMap: Record<string, string>;
   };
-  defaultData: { response: { title: string; rows: string[] } };
+  defaultData: { response: Record<string, unknown> };
   bindings: Record<string, { from: string }>;
 }>('../../../public/widget/manifest.json');
-const fixture = readJson<{ response: { title: string; rows: string[] } }>(
+const fixture = readJson<{ response: Record<string, unknown> }>(
   '../../../public/widget/fixture.json',
 );
 const appJson = readJson<{
@@ -141,11 +141,13 @@ describe('widget manifest.json', () => {
     expect(manifest.data.interval).toBeGreaterThanOrEqual(60);
   });
 
-  it('maps every server row and binds every container', () => {
+  it('maps every server field to itself and binds every container', () => {
+    // Identity on purpose: the phone's preview skips responseMap (see the preview test below),
+    // so data.<field> has to mean the same thing with or without it.
     expect(manifest.data.responseMap).toEqual({
       title: '$.title',
       ...Object.fromEntries(
-        Array.from({ length: ROWS }, (_, i) => [`row${i + 1}`, `$.rows[${i}]`]),
+        Array.from({ length: ROWS }, (_, i) => [`row${i + 1}`, `$.row${i + 1}`]),
       ),
     });
     const containers = layout.card.textObject.map((t) => t.containerName);
@@ -156,9 +158,26 @@ describe('widget manifest.json', () => {
   });
 
   it('gives defaultData and the fixture the server response shape', () => {
+    const fields = ['title', ...Array.from({ length: ROWS }, (_, i) => `row${i + 1}`)];
     for (const { response } of [manifest.defaultData, fixture]) {
-      expect(typeof response.title).toBe('string');
-      expect(response.rows).toHaveLength(ROWS);
+      expect(Object.keys(response)).toEqual(fields);
+    }
+  });
+
+  // Regression: Even Hub's widget preview rejected the first release with "card.ub-w-row1:
+  // binding data.row1 resolved to nothing". It resolves `data.<path>` straight against the
+  // fixture/defaultData `response`, without applying responseMap — so a row reached only through
+  // `$.rows[0]` was missing. Every binding must resolve there, to a non-empty string.
+  it('resolves every binding directly against the preview data, as the phone preview does', () => {
+    for (const [source, { response }] of [
+      ['defaultData', manifest.defaultData],
+      ['fixture', fixture],
+    ] as const) {
+      for (const [container, { from }] of Object.entries(manifest.bindings)) {
+        const value = response[from.replace(/^data\./, '')];
+        expect(typeof value, `${source}: ${container} ← ${from}`).toBe('string');
+        expect(value, `${source}: ${container} ← ${from}`).not.toBe('');
+      }
     }
   });
 });

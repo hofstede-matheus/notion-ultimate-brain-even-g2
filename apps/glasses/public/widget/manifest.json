@@ -27,20 +27,26 @@
     },
     "responseMap": {
       "title": "$.title",
-      "row1": "$.rows[0]",
-      "row2": "$.rows[1]",
-      "row3": "$.rows[2]",
-      "row4": "$.rows[3]",
-      "row5": "$.rows[4]",
-      "row6": "$.rows[5]",
-      "row7": "$.rows[6]"
+      "row1": "$.row1",
+      "row2": "$.row2",
+      "row3": "$.row3",
+      "row4": "$.row4",
+      "row5": "$.row5",
+      "row6": "$.row6",
+      "row7": "$.row7"
     }
   },
   "defaultData": {
     "config": {},
     "response": {
       "title": "INBOX",
-      "rows": ["Open Ultimate Brain to connect", "", "", "", "", "", ""]
+      "row1": "Open Ultimate Brain to connect",
+      "row2": " ",
+      "row3": " ",
+      "row4": " ",
+      "row5": " ",
+      "row6": " ",
+      "row7": " "
     }
   },
   "bindings": {
