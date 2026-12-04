@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.13.0](https://github.com/hofstede-matheus/notion-ultimate-brain-even-g2/compare/glasses-v2.12.0...glasses-v2.13.0) (2026-12-04)
+
+
+### Features
+
+* add inbox Dashboard Widget ([#63](https://github.com/hofstede-matheus/notion-ultimate-brain-even-g2/issues/63)) ([8d54b0c](https://github.com/hofstede-matheus/notion-ultimate-brain-even-g2/commit/8d54b0ca22ffcf5bb485db6f7b4f05e0f26053af))
+
 ## [2.12.0](https://github.com/hofstede-matheus/notion-ultimate-brain-even-g2/compare/glasses-v2.11.0...glasses-v2.12.0) (2026-11-24)
 
 
