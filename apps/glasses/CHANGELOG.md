@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.13.1](https://github.com/hofstede-matheus/notion-ultimate-brain-even-g2/compare/glasses-v2.13.0...glasses-v2.13.1) (2026-12-04)
+
+
+### Bug Fixes
+
+* **glasses:** make the inbox widget preview resolve its rows ([#65](https://github.com/hofstede-matheus/notion-ultimate-brain-even-g2/issues/65)) ([a24273b](https://github.com/hofstede-matheus/notion-ultimate-brain-even-g2/commit/a24273b5f31f5b60b28ad1bc7b8fb2c7154f4071))
+
 ## [2.13.0](https://github.com/hofstede-matheus/notion-ultimate-brain-even-g2/compare/glasses-v2.12.0...glasses-v2.13.0) (2026-12-04)
 
 
