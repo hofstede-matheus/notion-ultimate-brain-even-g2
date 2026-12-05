@@ -1,13 +1,13 @@
 import { Button } from 'even-toolkit/web/button';
 import { Input } from 'even-toolkit/web/input';
 import { Progress } from 'even-toolkit/web/progress';
-import { Select } from 'even-toolkit/web/select';
 import { useEffect, useRef, useState } from 'react';
 import { trace } from '../../../../logging/trace';
 import { type SonioxKeyCheck, testSonioxKey } from '../../../../stt/soniox';
 import type { VoiceMode } from '../../../../voice-config';
 import { deleteModel, downloadModel, hasModel, MODEL_SIZE_MB } from '../../../../voice-model';
 import { refreshVoiceStatus } from '../../../../voice-runtime';
+import { LabeledSelect } from '../../../components/LabeledSelect';
 import {
   downloadPercent,
   formatProgress,
@@ -145,13 +145,12 @@ export function VoiceSection({
 
   return (
     <div>
-      <label
-        htmlFor="settings-voice-mode"
-        className="text-[13px] tracking-[-0.13px] text-text-dim mb-1 block"
-      >
-        Voice input
-      </label>
-      <Select value={mode} onValueChange={handleModeChange} options={VOICE_MODES} />
+      <LabeledSelect
+        label="Voice input"
+        value={mode}
+        onValueChange={handleModeChange}
+        options={VOICE_MODES}
+      />
 
       {mode === 'off' && (
         <p className="text-[12px] text-text-dim mt-2">

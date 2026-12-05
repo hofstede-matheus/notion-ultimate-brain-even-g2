@@ -10,13 +10,13 @@ import { Button } from 'even-toolkit/web/button';
 import { Divider } from 'even-toolkit/web/divider';
 import { Input } from 'even-toolkit/web/input';
 import { Page } from 'even-toolkit/web/page';
-import { Select } from 'even-toolkit/web/select';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { trace } from '../../../logging/trace';
 import { formatLanguageHints } from '../../../stt/soniox-languages';
 import { setTenantConfig } from '../../../tenant-config';
 import { loadVoiceConfig, saveVoiceConfig, type VoiceMode } from '../../../voice-config';
 import { refreshVoiceStatus } from '../../../voice-runtime';
+import { LabeledSelect } from '../../components/LabeledSelect';
 import { useUiState } from '../../hooks/useUiState';
 import { settingsSaved } from '../../providers/uiController';
 import {
@@ -272,13 +272,8 @@ export function SettingsForm({ showLog, onVersionTap }: SettingsFormProps) {
 
             return (
               <div key={slot.key}>
-                <label
-                  htmlFor={`settings-${slot.key}`}
-                  className="text-[13px] tracking-[-0.13px] text-text-dim mb-1 block"
-                >
-                  {slot.label}
-                </label>
-                <Select
+                <LabeledSelect
+                  label={slot.label}
                   value={selection[slot.key]}
                   onValueChange={(value) => {
                     setSelection((sel) => ({ ...sel, [slot.key]: value }));
@@ -343,13 +338,8 @@ export function SettingsForm({ showLog, onVersionTap }: SettingsFormProps) {
         />
 
         <div>
-          <label
-            htmlFor="settings-widget-list"
-            className="text-[13px] tracking-[-0.13px] text-text-dim mb-1 block"
-          >
-            Dashboard widget
-          </label>
-          <Select
+          <LabeledSelect
+            label="Dashboard widget"
             value={widgetList}
             onValueChange={(value) => {
               if (isWidgetListId(value)) setWidgetList(value);
