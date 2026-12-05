@@ -18,6 +18,7 @@ for (const route of ROUTES) {
       tokenHeader: req.headers['x-notion-token'],
       cursor: typeof req.query.cursor === 'string' ? req.query.cursor : undefined,
       widgetToken: typeof req.query.token === 'string' ? req.query.token : undefined,
+      widgetList: typeof req.query.list === 'string' ? req.query.list : undefined,
     });
     res.status(result.status).json(result.body);
   });

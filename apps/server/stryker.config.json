@@ -15,6 +15,7 @@
     "src/filters.ts",
     "src/lambda/match-route.ts",
     "src/widget-token.ts",
-    "src/widget-format.ts"
+    "src/widget-format.ts",
+    "src/widget-lists.ts"
   ]
 }

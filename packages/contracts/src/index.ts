@@ -4,4 +4,5 @@ export type { RoleView } from './db-roles-requirements';
 export type { NotionDatabaseSummary, NotionPageMarkdown, NotionPageObject } from './notion';
 export type { Note, Project, Tag, Task } from './records';
 export type { TenantConfig } from './tenant';
-export type { WidgetInboxResponse, WidgetTokenResponse } from './widget';
+export type { WidgetListId, WidgetListResponse, WidgetTokenResponse } from './widget';
+export { DEFAULT_WIDGET_LIST, isWidgetListId, WIDGET_LISTS } from './widget';

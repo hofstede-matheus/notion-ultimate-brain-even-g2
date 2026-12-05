@@ -1,13 +1,13 @@
 /**
- * Turns the Tasks Inbox into the Dashboard widget's display strings.
+ * Turns one widget list (widget-lists.ts) into the Dashboard widget's display strings.
  *
  * This is formatting on the server, against the "server is a proxy" rule — deliberately. The
  * widget runs no code of ours: the Even phone app binds response fields straight into text
  * containers, and its bindings can't count, truncate or branch. So the server is the only place
- * this can happen. Keep it to display strings; the query itself is the app's own inbox view.
+ * this can happen. Keep it to display strings; which query runs is widget-lists.ts's business.
  */
 
-import type { Task, WidgetInboxResponse } from '@notion-ub/contracts';
+import type { WidgetListResponse } from '@notion-ub/contracts';
 
 /** Text rows under the title — layout.json has exactly this many (`row1`…`row7`). */
 export const WIDGET_ROWS = 7;
@@ -15,8 +15,6 @@ export const WIDGET_ROWS = 7;
 // A row is one 28px text container, so a longer name clips at the edge rather than wrapping
 // into the next row. The cap just keeps each value far below the widget's 512-byte limit.
 const MAX_ROW_CHARS = 80;
-
-export const EMPTY_INBOX_ROW = 'Inbox is empty';
 
 // A space, not '': it renders the same, but the phone's widget preview rejects bindings that
 // resolve to nothing, and an empty string may count as nothing. Never worth finding out on a phone.
@@ -32,26 +30,34 @@ function truncate(name: string): string {
   return chars.length > MAX_ROW_CHARS ? `${chars.slice(0, MAX_ROW_CHARS - 1).join('')}…` : name;
 }
 
-function taskRow(task: Task): string {
-  return TASK_MARKER + truncate(task.name);
+/** How a list reads on the card — the display half of a widget-lists.ts source. */
+export interface WidgetListDisplay {
+  title: string;
+  emptyMessage: string;
+  marker: string;
 }
 
 /**
- * `tasks` is the first page of the inbox query; `hasMore` means Notion has more past it, so the
+ * `items` is the first page of the list's query; `hasMore` means Notion has more past it, so the
  * counts are shown as lower bounds (`100+`).
  */
-export function formatInboxWidget(tasks: Task[], hasMore: boolean): WidgetInboxResponse {
+export function formatWidgetList(
+  display: WidgetListDisplay,
+  items: { name: string }[],
+  hasMore: boolean,
+): WidgetListResponse {
   const plus = hasMore ? '+' : '';
-  const title = `INBOX (${tasks.length}${plus})`;
+  const title = `${display.title} (${items.length}${plus})`;
+  const itemRow = (item: { name: string }) => display.marker + truncate(item.name);
 
   let rows: string[];
-  if (tasks.length === 0) {
-    rows = [EMPTY_INBOX_ROW];
-  } else if (tasks.length > WIDGET_ROWS) {
-    const shown = tasks.slice(0, WIDGET_ROWS - 1);
-    rows = [...shown.map(taskRow), `+${tasks.length - shown.length}${plus} more`];
+  if (items.length === 0) {
+    rows = [display.emptyMessage];
+  } else if (items.length > WIDGET_ROWS) {
+    const shown = items.slice(0, WIDGET_ROWS - 1);
+    rows = [...shown.map(itemRow), `+${items.length - shown.length}${plus} more`];
   } else {
-    rows = tasks.map(taskRow);
+    rows = items.map(itemRow);
   }
 
   // Unused rows are sent as BLANK_ROW so the containers clear instead of keeping stale text.
@@ -59,5 +65,5 @@ export function formatInboxWidget(tasks: Task[], hasMore: boolean): WidgetInboxR
   return {
     title,
     ...Object.fromEntries(padded.map((row, i) => [`row${i + 1}`, row])),
-  } as WidgetInboxResponse;
+  } as WidgetListResponse;
 }
