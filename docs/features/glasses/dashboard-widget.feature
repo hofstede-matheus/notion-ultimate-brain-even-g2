@@ -1,10 +1,13 @@
 @glasses @tasks @widget
-Feature: The Inbox widget on the Dashboard
+Feature: The task widget on the Dashboard
 
-  The Tasks Inbox can sit on the glasses Dashboard as a card, next to the built-in widgets. It
-  shows the same tasks as Tasks → Inbox, oldest first, and refreshes on its own every few minutes
-  while the Even app is running on the phone. Each task starts with an open circle, like the
-  glasses' own Reminders list. The card is for glancing: tapping it does nothing.
+  A task list can sit on the glasses Dashboard as a card, next to the built-in widgets. Which list
+  is picked in the phone's settings: the Inbox (the same tasks as Tasks → Inbox, oldest first) or
+  Today (the same tasks as Tasks → Today). It refreshes on its own every few minutes while the
+  Even app is running on the phone. Each task starts with an open circle, like the glasses' own
+  Reminders list. The card is for glancing: tapping it does nothing.
+
+  The scenarios below show the Inbox unless they say otherwise.
 
   Background:
     Given I added the Ultimate Brain widget to my Dashboard
@@ -84,3 +87,47 @@ Feature: The Inbox widget on the Dashboard
     Given the widget shows "Buy milk"
     When I file "Buy milk" under a project
     Then after the next refresh the widget no longer shows "Buy milk"
+
+  Rule: Choosing what the card shows
+
+    Scenario: The Inbox until I pick something else
+      Given I have never picked a list for the widget
+      When I look at the Dashboard
+      Then the widget shows my inbox
+
+    Scenario: Today's tasks
+      Given I picked "Today" for the widget in settings
+      And these tasks are due today:
+        | task           |
+        | Pay rent       |
+        | Call the plumber |
+      When I look at the Dashboard
+      Then the widget shows:
+        """
+        TODAY (2)
+
+        ○ Pay rent
+        ○ Call the plumber
+        """
+
+    Scenario: Today leaves out overdue tasks, like the Today screen
+      Given I picked "Today" for the widget in settings
+      And "File taxes" was due yesterday and is not done
+      When I look at the Dashboard
+      Then the widget does not show "File taxes"
+
+    Scenario: Nothing due today
+      Given I picked "Today" for the widget in settings
+      And nothing is due today
+      When I look at the Dashboard
+      Then the widget shows:
+        """
+        TODAY (0)
+
+        Nothing due today
+        """
+
+    Scenario: Switching lists
+      Given the widget shows my inbox
+      When I pick "Today" for the widget in settings and tap "Save"
+      Then within a few minutes the widget shows today's tasks

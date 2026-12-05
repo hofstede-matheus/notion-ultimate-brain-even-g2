@@ -950,4 +950,100 @@ describe('widget routes', () => {
       });
     });
   });
+
+  describe('GET /api/widget/list', () => {
+    function emptyNotion() {
+      const notion = fakeNotion();
+      notion.databases.query.mockResolvedValue({ results: [], has_more: false, next_cursor: null });
+      return notion;
+    }
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('serves the Inbox with exactly the query the app sends for it', async () => {
+      const app = emptyNotion();
+      const widget = emptyNotion();
+
+      await route('GET', '/api/tasks/inbox').handler(ctx(app, { timeZone: 'Europe/Lisbon' }));
+      await route('GET', '/api/widget/list').handler(
+        ctx(widget, { timeZone: 'Europe/Lisbon', widgetList: 'inbox' }),
+      );
+
+      expect(widget.databases.query.mock.calls[0][0]).toEqual(app.databases.query.mock.calls[0][0]);
+    });
+
+    it('defaults to the Inbox when no list was picked', async () => {
+      for (const widgetList of [undefined, '']) {
+        const inbox = emptyNotion();
+        const unset = emptyNotion();
+        await route('GET', '/api/widget/list').handler(ctx(inbox, { widgetList: 'inbox' }));
+        const res = await route('GET', '/api/widget/list').handler(ctx(unset, { widgetList }));
+
+        expect(unset.databases.query.mock.calls[0][0]).toEqual(
+          inbox.databases.query.mock.calls[0][0],
+        );
+        expect(res).toMatchObject({ status: 200, body: { title: 'INBOX (0)' } });
+      }
+    });
+
+    it("serves Today: not done, due exactly today in the tenant's time zone", async () => {
+      // 23:30 UTC on Dec 5 is already Dec 6 in Auckland.
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date('2026-12-05T23:30:00Z'));
+      const notion = emptyNotion();
+
+      const res = await route('GET', '/api/widget/list').handler(
+        ctx(notion, { timeZone: 'Pacific/Auckland', widgetList: 'today' }),
+      );
+
+      expect(notion.databases.query).toHaveBeenCalledWith(
+        expect.objectContaining({
+          database_id: 'tasks-db',
+          filter: {
+            and: [
+              { property: 'Status', status: { does_not_equal: 'Done' } },
+              { property: 'Due', date: { equals: '2026-12-06' } },
+            ],
+          },
+          page_size: 100,
+          start_cursor: undefined,
+        }),
+      );
+      expect(res).toMatchObject({
+        status: 200,
+        body: { title: 'TODAY (0)', row1: 'Nothing due today' },
+      });
+    });
+
+    it('sorts Today the way the app sorts its Today view', async () => {
+      const app = emptyNotion();
+      const widget = emptyNotion();
+      await route('GET', '/api/tasks/today').handler(ctx(app));
+      await route('GET', '/api/widget/list').handler(ctx(widget, { widgetList: 'today' }));
+
+      expect(widget.databases.query.mock.calls[0][0].sorts).toEqual(
+        app.databases.query.mock.calls[0][0].sorts,
+      );
+    });
+
+    it('answers 400 for a list it does not know, without querying Notion', async () => {
+      const notion = emptyNotion();
+      const res = await route('GET', '/api/widget/list').handler(
+        ctx(notion, { widgetList: 'overdue' }),
+      );
+
+      expect(res).toEqual({ status: 400, body: { error: 'Unknown widget list' } });
+      expect(notion.databases.query).not.toHaveBeenCalled();
+    });
+
+    it('keeps /api/widget/inbox serving the Inbox for 2.13.x widgets, whatever ?list= says', async () => {
+      const notion = emptyNotion();
+      const res = await route('GET', '/api/widget/inbox').handler(
+        ctx(notion, { widgetList: 'today' }),
+      );
+      expect(res).toMatchObject({ status: 200, body: { title: 'INBOX (0)' } });
+    });
+  });
 });

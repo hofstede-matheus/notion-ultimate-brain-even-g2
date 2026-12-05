@@ -995,6 +995,50 @@ describe('SettingsForm — commit', () => {
     expect(screen.getByPlaceholderText('en, nl')).toHaveValue('en, nl');
   });
 
+  it('offers the Dashboard widget lists, defaulting to Inbox', async () => {
+    const user = userEvent.setup();
+    renderForm();
+    await waitFor(() => expect(selectTrigger('Dashboard widget')).toHaveTextContent('Inbox'));
+
+    await user.click(selectTrigger('Dashboard widget'));
+    const options = within(dropdownPortal())
+      .getAllByRole('button')
+      .map((b) => b.textContent);
+    expect(options).toEqual(['Inbox', 'Today']);
+  });
+
+  it('restores the saved Dashboard widget list', async () => {
+    window.localStorage.setItem('notionultimatebrain:widget-list', 'today');
+    renderForm();
+    await waitFor(() => expect(selectTrigger('Dashboard widget')).toHaveTextContent('Today'));
+  });
+
+  it('saves the chosen Dashboard widget list, as the bare id the widget sends', async () => {
+    mocks.fetchDatabases.mockResolvedValue(fittingDatabases());
+    const user = userEvent.setup();
+    renderForm();
+    await typeTokenAndLoad(user);
+    await waitFor(() => expect(selectTrigger('Tasks Database')).toHaveTextContent(/Tasks/));
+
+    await chooseOption(user, 'Dashboard widget', 'Today');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() =>
+      expect(window.localStorage.getItem('notionultimatebrain:widget-list')).toBe('today'),
+    );
+  });
+
+  it('does not save a widget list choice when the form is left without saving', async () => {
+    const user = userEvent.setup();
+    renderForm();
+    await waitFor(() => expect(selectTrigger('Dashboard widget')).toHaveTextContent('Inbox'));
+    await chooseOption(user, 'Dashboard widget', 'Today');
+
+    cancelSettings();
+
+    expect(window.localStorage.getItem('notionultimatebrain:widget-list')).toBeNull();
+  });
+
   it('submitting mid-fetch commits without a fit gate', async () => {
     renderForm({
       prefill: {

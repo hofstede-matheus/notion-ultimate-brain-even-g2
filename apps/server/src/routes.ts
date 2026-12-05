@@ -46,7 +46,8 @@ import {
   TASK_VIEWS,
   type ViewConfig,
 } from './views';
-import { formatInboxWidget } from './widget-format';
+import { formatWidgetList } from './widget-format';
+import { resolveWidgetList, WIDGET_LIST_SOURCES } from './widget-lists';
 import { sealTenant, unsealTenant, widgetKey } from './widget-token';
 
 export interface RouteContext {
@@ -65,6 +66,8 @@ export interface RouteContext {
   cursor?: string;
   // The resolved tenant itself, for the one route that re-issues it (POST /api/widget/token).
   tenant?: Tenant;
+  // ?list= on a 'widget'-auth request: which widget list to serve (widget-lists.ts).
+  widgetList?: string;
 }
 
 export interface RouteResult {
@@ -190,14 +193,16 @@ export async function runRoute(
     tokenHeader,
     cursor,
     widgetToken,
+    widgetList,
   }: {
     params: Record<string, string>;
     body: unknown;
     tenantHeader: string | string[] | undefined;
     tokenHeader?: string | string[] | undefined;
     cursor?: string;
-    // ?token= — only read by 'widget'-auth routes.
+    // ?token= and ?list= — only read by 'widget'-auth routes.
     widgetToken?: string;
+    widgetList?: string;
   },
 ): Promise<RouteResult> {
   if (route.auth === 'token') {
@@ -216,7 +221,7 @@ export async function runRoute(
       return { status: 401, body: { error: 'Missing or invalid widget token' } };
     }
     // No cursor: the widget shows the first page only.
-    return invokeRoute(route, tenantContext(tenant, { params, body }));
+    return invokeRoute(route, { ...tenantContext(tenant, { params, body }), widgetList });
   }
 
   const tenant = parseTenant(tenantHeader);
@@ -677,12 +682,11 @@ const listDatabasesRoute: Route = {
 //
 // POST /api/widget/token — the plugin trades its tenant config for a sealed
 // token and saves it where the widget's config reads it.
-// GET /api/widget/inbox?token=… — called by the Even phone app on the widget's
-// refresh interval. The same query as GET /api/tasks/inbox (one page), returned
-// as display strings: see widget-format.ts for why that formatting lives here.
+// GET /api/widget/list?token=…&list=… — called by the Even phone app on the
+// widget's refresh interval. Runs the chosen list's query (widget-lists.ts,
+// one page) and returns it as display strings: see widget-format.ts for why
+// that formatting lives here.
 // ---------------------------------------------------------------------------
-
-const INBOX_VIEW = TASK_VIEWS.find((view) => view.path === 'inbox') as ViewConfig;
 
 const widgetTokenRoute: Route = {
   method: 'POST',
@@ -694,15 +698,29 @@ const widgetTokenRoute: Route = {
   }),
 };
 
+async function serveWidgetList(ctx: AuthedContext, rawList: string | undefined) {
+  const list = resolveWidgetList(rawList);
+  if (!list) return { status: 400, body: { error: 'Unknown widget list' } };
+  const source = WIDGET_LIST_SOURCES[list];
+  const response = await queryView(ctx, source.view, source.dbKey);
+  const items = (response.results as unknown as NotionPage[]).map(source.toItem);
+  return { status: 200, body: formatWidgetList(source, items, response.has_more) };
+}
+
+const widgetListRoute: Route = {
+  method: 'GET',
+  path: '/api/widget/list',
+  auth: 'widget',
+  handler: authed((ctx) => serveWidgetList(ctx, ctx.widgetList)),
+};
+
+// The 2.13.x widget's endpoint, from before the list was a choice. Installed copies keep calling
+// it until they update, so it stays — always the Inbox. Remove once no 2.13.x is left installed.
 const widgetInboxRoute: Route = {
   method: 'GET',
   path: '/api/widget/inbox',
   auth: 'widget',
-  handler: authed(async (ctx) => {
-    const response = await queryView(ctx, INBOX_VIEW, 'tasks');
-    const tasks = (response.results as unknown as NotionPage[]).map(pageToTask);
-    return { status: 200, body: formatInboxWidget(tasks, response.has_more) };
-  }),
+  handler: authed((ctx) => serveWidgetList(ctx, 'inbox')),
 };
 
 export const ROUTES: Route[] = [
@@ -723,5 +741,6 @@ export const ROUTES: Route[] = [
   pageRoute,
   listDatabasesRoute,
   widgetTokenRoute,
+  widgetListRoute,
   widgetInboxRoute,
 ];

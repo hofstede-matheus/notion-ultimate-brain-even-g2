@@ -25,6 +25,7 @@ const INPUT = {
   },
   picker: { overrides: { notesDb: 'notes-id' }, showAll: true },
   voiceCfg: { mode: 'on-device' as const },
+  widgetList: 'today' as const,
 };
 
 const EXPECTED_CONFIG: TenantConfig = {
@@ -65,6 +66,9 @@ function deps(overrides: Partial<CommitDeps> = {}): CommitDeps & { calls: string
     refreshWidgetToken: vi.fn(async () => {
       calls.push('refreshWidgetToken');
     }),
+    saveWidgetList: vi.fn(async () => {
+      calls.push('saveWidgetList');
+    }),
     ...overrides,
   };
 }
@@ -80,6 +84,7 @@ describe('commitSettings', () => {
       saveVoiceConfig: vi.fn(() => never<void>()),
       refreshVoiceStatus: vi.fn(() => never<void>()),
       refreshWidgetToken: vi.fn(() => never<void>()),
+      saveWidgetList: vi.fn(() => never<void>()),
     });
 
     commitSettings(INPUT, d);
@@ -107,6 +112,7 @@ describe('commitSettings', () => {
     expect(d.saveDbPickerState).toHaveBeenCalledWith(INPUT.picker);
     expect(d.saveVoiceConfig).toHaveBeenCalledWith(INPUT.voiceCfg);
     expect(d.refreshVoiceStatus).toHaveBeenCalledWith(INPUT.voiceCfg);
+    expect(d.saveWidgetList).toHaveBeenCalledWith('today');
   });
 
   it('re-mints the widget token, only after the new config is applied', () => {

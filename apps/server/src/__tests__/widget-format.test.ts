@@ -1,16 +1,22 @@
-import type { Task, WidgetInboxResponse } from '@notion-ub/contracts';
+import type { Task, WidgetListResponse } from '@notion-ub/contracts';
 import { describe, expect, it } from 'vitest';
-import { formatInboxWidget, TASK_MARKER, WIDGET_ROWS } from '../widget-format';
+import { formatWidgetList, TASK_MARKER, WIDGET_ROWS } from '../widget-format';
+import { WIDGET_LIST_SOURCES } from '../widget-lists';
+
+/** The Inbox list's formatting — the cases below are the widget's original, Inbox-only ones. */
+function formatInboxWidget(items: Task[], hasMore: boolean): WidgetListResponse {
+  return formatWidgetList(WIDGET_LIST_SOURCES.inbox, items, hasMore);
+}
 
 function tasks(count: number): Task[] {
   return Array.from({ length: count }, (_, i) => ({ id: `t${i + 1}`, name: `Task ${i + 1}` }));
 }
 
 /** row1…row7 in order, for asserting on the rows as a list. */
-function rowsOf(response: WidgetInboxResponse): string[] {
+function rowsOf(response: WidgetListResponse): string[] {
   return Array.from(
     { length: WIDGET_ROWS },
-    (_, i) => response[`row${i + 1}` as keyof WidgetInboxResponse],
+    (_, i) => response[`row${i + 1}` as keyof WidgetListResponse],
   );
 }
 
@@ -108,5 +114,40 @@ describe('formatInboxWidget', () => {
     expect(row).toBe(`○ ${'🧠'.repeat(79)}…`);
     // Far below the widget's 512-byte limit for bound text.
     expect(Buffer.byteLength(row, 'utf8')).toBeLessThanOrEqual(512);
+  });
+});
+
+describe('formatWidgetList — Today', () => {
+  const today = (items: Task[], hasMore = false) =>
+    formatWidgetList(WIDGET_LIST_SOURCES.today, items, hasMore);
+
+  it('titles the card TODAY with the count', () => {
+    expect(today(tasks(2)).title).toBe('TODAY (2)');
+    expect(today(tasks(100), true).title).toBe('TODAY (100+)');
+  });
+
+  it('marks each task with the same open circle as the Inbox', () => {
+    expect(rowsOf(today(tasks(2)))).toEqual(['○ Task 1', '○ Task 2', ' ', ' ', ' ', ' ', ' ']);
+  });
+
+  it('says so when nothing is due today', () => {
+    const response = today([]);
+    expect(response.title).toBe('TODAY (0)');
+    expect(rowsOf(response)).toEqual(['Nothing due today', ' ', ' ', ' ', ' ', ' ', ' ']);
+  });
+
+  it('overflows into "+N more" the same way', () => {
+    expect(today(tasks(10)).row7).toBe('+4 more');
+  });
+});
+
+describe('formatWidgetList — any list', () => {
+  it('takes its title, empty message and marker from the list it is given', () => {
+    const display = { title: 'NOTES', emptyMessage: 'No notes', marker: '• ' };
+    expect(formatWidgetList(display, [], false)).toMatchObject({
+      title: 'NOTES (0)',
+      row1: 'No notes',
+    });
+    expect(formatWidgetList(display, [{ name: 'Idea' }], false).row1).toBe('• Idea');
   });
 });

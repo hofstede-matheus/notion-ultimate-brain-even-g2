@@ -45,6 +45,7 @@ export async function handler(event: LambdaFunctionUrlEvent): Promise<LambdaFunc
         tokenHeader: event.headers?.['x-notion-token'],
         cursor: event.queryStringParameters?.cursor,
         widgetToken: event.queryStringParameters?.token,
+        widgetList: event.queryStringParameters?.list,
       })
     : { status: 404, body: { error: `No route for ${method} ${path}` } };
 

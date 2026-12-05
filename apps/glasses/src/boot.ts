@@ -11,7 +11,7 @@ import {
   showRetry,
 } from '@web/providers/uiController';
 import { loadStoredConfig } from '@web/services/config';
-import { ensureWidgetToken } from '@web/services/widget-token';
+import { refreshWidgetToken } from '@web/services/widget-token';
 import { BOOT_SPLASH_MIN_MS, BRIDGE_WAIT_TIMEOUT_MS } from './glasses/constants';
 import { attachGlassesListeners, showGlassesScreen } from './glasses/events';
 import { StartupRejectedError } from './glasses/render';
@@ -134,9 +134,11 @@ export async function boot(): Promise<void> {
         await reconfigure();
       } else {
         setTenantConfig(cfg);
-        // Off the critical path. A config saved before the Dashboard widget existed has no widget
-        // token yet; a prompted config got one from Settings' Save (SettingsForm/submit.ts).
-        void ensureWidgetToken();
+        // Off the critical path. Re-minted on every launch, not just when missing: the token carries
+        // the device's time zone, which the widget's Today list resolves "today" in — so it
+        // follows the phone instead of staying wherever the token was first made. A failed mint
+        // keeps the saved token. A prompted config got one from Settings' Save (SettingsForm/submit.ts).
+        void refreshWidgetToken();
       }
       trace.info('BOOT', `config source = ${cfgSource}`);
 

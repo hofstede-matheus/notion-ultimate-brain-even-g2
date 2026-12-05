@@ -18,8 +18,9 @@ response. Express locally, AWS Lambda (Function URL) in prod. Stores no credenti
 - `src/mappers.ts` — shrinks Notion objects to list-row fields (an allowed exception
   to "proxy only"). `views.ts` / `filters.ts` — list view queries. `tenant.ts` — header
   parsing. `notion-client.ts`, `config.ts`.
-- `src/widget-token.ts` / `src/widget-format.ts` — the Dashboard widget's sealed token and
-  its display strings (the other allowed exception: widgets run no client code).
+- `src/widget-token.ts` / `src/widget-lists.ts` / `src/widget-format.ts` — the Dashboard
+  widget's sealed token, its lists (one query per `WidgetListId`), and their display strings
+  (the other allowed exception: widgets run no client code).
 - `src/__tests__/` — unit tests.
 - `terraform/` — Lambda + GitHub OIDC, Terraform Cloud backend (`versions.tf`).
 
@@ -42,8 +43,11 @@ pnpm --filter @notion-ub/server tf:plan        # builds first; also tf:init, tf:
   `?token=` — the Dashboard widget's requests come from the Even phone app, which sends no
   headers. Use `authed()` / `tokenAuthed()` wrappers.
 - **Widget routes need `WIDGET_TOKEN_KEY`** (32 bytes, base64; GitHub secret
-  `WIDGET_TOKEN_KEY` → `TF_VAR_widget_token_key` in `deploy-lambda.yml`, `.env` locally). Unset → 503. `GET /api/widget/inbox` must run the
-  same query as `GET /api/tasks/inbox` (shared `queryView`); `routes.test.ts` pins that.
+  `WIDGET_TOKEN_KEY` → `TF_VAR_widget_token_key` in `deploy-lambda.yml`, `.env` locally).
+  Unset → 503. `GET /api/widget/list?list=<id>` runs the query `widget-lists.ts` registers
+  for that id; each list mirrors the app screen of the same name (Inbox: the very same view;
+  Today: due exactly today, which the app cuts on the device), pinned in `routes.test.ts`.
+  `GET /api/widget/inbox` is the 2.13.x widget's endpoint, kept as an Inbox-only alias.
 - **Logging is a privacy contract.** Successful requests log nothing; failures log only
   `{ method, route, status, errorCode? }` — `route` is the pattern (`/api/pages/:id`), never
   the raw path. No response bodies, error messages, or env var to widen this. See

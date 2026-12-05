@@ -1,4 +1,11 @@
-import type { NotionDatabaseSummary, TenantConfig } from '@notion-ub/contracts';
+import {
+  DEFAULT_WIDGET_LIST,
+  isWidgetListId,
+  type NotionDatabaseSummary,
+  type TenantConfig,
+  WIDGET_LISTS,
+  type WidgetListId,
+} from '@notion-ub/contracts';
 import { Button } from 'even-toolkit/web/button';
 import { Divider } from 'even-toolkit/web/divider';
 import { Input } from 'even-toolkit/web/input';
@@ -19,6 +26,7 @@ import {
   saveStoredConfig,
 } from '../../services/config';
 import { fetchDatabases, InvalidTokenError } from '../../services/databases';
+import { loadWidgetList, saveWidgetList } from '../../services/widget-list';
 import { refreshWidgetToken } from '../../services/widget-token';
 import { LogConsole } from './components/LogConsole';
 import { VoiceSection } from './components/VoiceSection';
@@ -98,6 +106,7 @@ export function SettingsForm({ showLog, onVersionTap }: SettingsFormProps) {
   const [apiKey, setApiKey] = useState('');
   const [languageHints, setLanguageHints] = useState('');
   const [languageHintsStrict, setLanguageHintsStrict] = useState(false);
+  const [widgetList, setWidgetList] = useState<WidgetListId>(DEFAULT_WIDGET_LIST);
   const requestId = useRef(0);
 
   useEffect(() => {
@@ -117,6 +126,7 @@ export function SettingsForm({ showLog, onVersionTap }: SettingsFormProps) {
       setLanguageHints(formatLanguageHints(cfg.sonioxLanguageHints ?? []));
       setLanguageHintsStrict(cfg.sonioxLanguageHintsStrict === true);
     });
+    void loadWidgetList().then(setWidgetList);
   }, [ui.settingsPrefill]);
 
   // Auto-load: once the token looks complete, debounce then fetch its
@@ -196,6 +206,7 @@ export function SettingsForm({ showLog, onVersionTap }: SettingsFormProps) {
         notesHasContent: notesHasContentFor(selection, databases, ui.settingsPrefill),
         picker: { overrides: nextOverrides, showAll },
         voiceCfg: voiceConfigFromDraft(voiceMode, apiKey, languageHints, languageHintsStrict),
+        widgetList,
       },
       {
         setTenantConfig,
@@ -205,6 +216,7 @@ export function SettingsForm({ showLog, onVersionTap }: SettingsFormProps) {
         saveVoiceConfig,
         refreshVoiceStatus,
         refreshWidgetToken,
+        saveWidgetList,
       },
     );
   }
@@ -329,6 +341,25 @@ export function SettingsForm({ showLog, onVersionTap }: SettingsFormProps) {
           onLanguageHintsChange={setLanguageHints}
           onLanguageHintsStrictChange={setLanguageHintsStrict}
         />
+
+        <div>
+          <label
+            htmlFor="settings-widget-list"
+            className="text-[13px] tracking-[-0.13px] text-text-dim mb-1 block"
+          >
+            Dashboard widget
+          </label>
+          <Select
+            value={widgetList}
+            onValueChange={(value) => {
+              if (isWidgetListId(value)) setWidgetList(value);
+            }}
+            options={WIDGET_LISTS.map(({ id, label }) => ({ value: id, label }))}
+          />
+          <p className="text-[12px] text-text-dim mt-1">
+            The list the Ultimate Brain card shows on your glasses Dashboard.
+          </p>
+        </div>
 
         <Divider variant="spaced" />
         <Button type="submit" variant="highlight">

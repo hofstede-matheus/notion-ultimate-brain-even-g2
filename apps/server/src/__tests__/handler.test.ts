@@ -178,6 +178,39 @@ describe('lambda handler', () => {
       expect(createNotionClient).toHaveBeenLastCalledWith('secret');
     });
 
+    it('serves the list named in ?list= from GET /api/widget/list', async () => {
+      const res = await handler(
+        event({
+          rawPath: '/api/widget/list',
+          queryStringParameters: { token: sealTenant(tenant, key), list: 'today' },
+        }),
+      );
+      expect(res.statusCode).toBe(200);
+      expect(JSON.parse(res.body)).toMatchObject({ title: 'TODAY (0)', row1: 'Nothing due today' });
+    });
+
+    it('serves the Inbox from GET /api/widget/list when ?list= is absent', async () => {
+      const res = await handler(
+        event({
+          rawPath: '/api/widget/list',
+          queryStringParameters: { token: sealTenant(tenant, key) },
+        }),
+      );
+      expect(JSON.parse(res.body)).toMatchObject({ title: 'INBOX (0)' });
+    });
+
+    it('answers 400 for an unknown ?list=, logging only the route pattern', async () => {
+      const res = await handler(
+        event({
+          rawPath: '/api/widget/list',
+          queryStringParameters: { token: sealTenant(tenant, key), list: 'nope' },
+        }),
+      );
+      expect(res.statusCode).toBe(400);
+      const [entry] = logError.mock.calls[0];
+      expect(entry).toEqual({ method: 'GET', route: '/api/widget/list', status: 400 });
+    });
+
     it('reads the token from ?token=, with no headers at all', async () => {
       const res = await handler({ ...widgetEvent(sealTenant(tenant, key)), headers: undefined });
       expect(res.statusCode).toBe(200);

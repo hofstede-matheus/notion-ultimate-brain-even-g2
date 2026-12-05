@@ -32,15 +32,21 @@ lists are cached on the device so revisiting a view is instant.
 
 ### Dashboard widget
 
-The Tasks Inbox also ships as a glasses **Dashboard** card: a title with the count and the
-seven oldest tasks (or six plus `+N more`), refreshed every 5 minutes by the Even phone app.
+A task list also ships as a glasses **Dashboard** card — the Inbox or Today, picked in the
+phone's Settings: a title with the count and up to seven tasks (or six plus `+N more`),
+refreshed every 5 minutes by the Even phone app.
 It needs Even Realities App 2.5.0+ and can't be previewed in the simulator — use Even Hub →
 Developer hub → **Widget preview** on a phone.
 
 Widgets are declarative (`apps/glasses/public/widget/`): the phone app calls
-`GET /api/widget/inbox` itself and can send no headers, so the plugin trades its config for a
+`GET /api/widget/list` itself and can send no headers, so the plugin trades its config for a
 **sealed widget token** (`POST /api/widget/token`, AES-256-GCM under the server's
-`WIDGET_TOKEN_KEY`) and saves it where the widget reads it. The server still stores nothing.
+`WIDGET_TOKEN_KEY`) and saves it where the widget reads it, next to the chosen list's id
+(sent as `?list=`). The server still stores nothing.
+
+Adding a list takes three entries: an id in `WIDGET_LISTS` (`packages/contracts/src/widget.ts`),
+its query and wording in `WIDGET_LIST_SOURCES` (`apps/server/src/widget-lists.ts`), and the id
+in the manifest's `config.list.enum`. Tests fail if any of the three is missing.
 
 ## Monorepo architecture
 
@@ -120,7 +126,7 @@ credentials, so it can't leak what it never has. The one deliberate exception is
 list-view mappers (`src/mappers.ts`), which shrink a large Notion page object down to the
 handful of fields a list row needs; that trades a little server work for a much smaller
 payload over a phone-tethered link. The other is the Dashboard widget's
-`GET /api/widget/inbox` (`src/widget-format.ts`), which returns display strings: the widget
+`GET /api/widget/list` (`src/widget-format.ts`), which returns display strings: the widget
 runs no client code and its bindings can't compute, so there is no device to do it on.
 
 ## Prerequisites

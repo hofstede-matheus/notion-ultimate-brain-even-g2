@@ -1,6 +1,7 @@
 {
   "config": {
-    "token": "v1.preview"
+    "token": "v1.preview",
+    "list": "inbox"
   },
   "response": {
     "title": "INBOX (9)",
