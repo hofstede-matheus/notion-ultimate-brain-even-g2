@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.14.0](https://github.com/hofstede-matheus/notion-ultimate-brain-even-g2/compare/glasses-v2.13.1...glasses-v2.14.0) (2026-12-05)
+
+
+### Features
+
+* **glasses:** choose the dashboard widget list in settings ([#70](https://github.com/hofstede-matheus/notion-ultimate-brain-even-g2/issues/70)) ([79dde11](https://github.com/hofstede-matheus/notion-ultimate-brain-even-g2/commit/79dde11b5bb65e8c11f8d12c6f61d2934d987e07))
+* **widget:** add inbox dashboard widget with open-circle task markers ([#68](https://github.com/hofstede-matheus/notion-ultimate-brain-even-g2/issues/68)) ([2abf845](https://github.com/hofstede-matheus/notion-ultimate-brain-even-g2/commit/2abf845d935526c19d3b325a18134eebfbd008ea))
+
 ## [2.13.1](https://github.com/hofstede-matheus/notion-ultimate-brain-even-g2/compare/glasses-v2.13.0...glasses-v2.13.1) (2026-12-04)
 
 
