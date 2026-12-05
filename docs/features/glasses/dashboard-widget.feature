@@ -3,7 +3,8 @@ Feature: The Inbox widget on the Dashboard
 
   The Tasks Inbox can sit on the glasses Dashboard as a card, next to the built-in widgets. It
   shows the same tasks as Tasks → Inbox, oldest first, and refreshes on its own every few minutes
-  while the Even app is running on the phone. The card is for glancing: tapping it does nothing.
+  while the Even app is running on the phone. Each task starts with an open circle, like the
+  glasses' own Reminders list. The card is for glancing: tapping it does nothing.
 
   Background:
     Given I added the Ultimate Brain widget to my Dashboard
@@ -18,14 +19,14 @@ Feature: The Inbox widget on the Dashboard
       """
       INBOX (2)
 
-      Buy milk
-      Call the bank
+      ○ Buy milk
+      ○ Call the bank
       """
 
   Scenario: Expanding the card shows the same list, wider
     Given my inbox has the task "Book dentist appointment"
     When I expand the widget
-    Then the widget shows "INBOX (1)" and "Book dentist appointment"
+    Then the widget shows "INBOX (1)" and "○ Book dentist appointment"
 
   Scenario: An empty inbox
     Given my inbox is empty
@@ -40,8 +41,8 @@ Feature: The Inbox widget on the Dashboard
   Scenario: More tasks than fit
     Given my inbox has 9 tasks
     When I look at the Dashboard
-    Then the widget shows the 6 oldest tasks
-    And the last line says "+3 more"
+    Then the widget shows the 6 oldest tasks, each starting with "○"
+    And the last line says "+3 more", with no circle
 
   Scenario: A very large inbox
     Given my inbox has more than 100 tasks

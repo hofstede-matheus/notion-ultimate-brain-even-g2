@@ -939,8 +939,8 @@ describe('widget routes', () => {
         status: 200,
         body: {
           title: 'INBOX (2)',
-          row1: 'Buy milk',
-          row2: 'Call the bank',
+          row1: '○ Buy milk',
+          row2: '○ Call the bank',
           row3: ' ',
           row4: ' ',
           row5: ' ',

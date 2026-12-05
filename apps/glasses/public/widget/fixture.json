@@ -4,12 +4,12 @@
   },
   "response": {
     "title": "INBOX (9)",
-    "row1": "Buy milk",
-    "row2": "Call the bank about the card",
-    "row3": "Book dentist appointment",
-    "row4": "Reply to Ana's email",
-    "row5": "Renew passport",
-    "row6": "Water the plants",
+    "row1": "○ Buy milk",
+    "row2": "○ Call the bank about the card",
+    "row3": "○ Book dentist appointment",
+    "row4": "○ Reply to Ana's email",
+    "row5": "○ Renew passport",
+    "row6": "○ Water the plants",
     "row7": "+3 more"
   }
 }

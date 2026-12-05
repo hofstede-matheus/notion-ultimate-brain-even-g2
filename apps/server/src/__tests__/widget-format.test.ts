@@ -1,6 +1,6 @@
 import type { Task, WidgetInboxResponse } from '@notion-ub/contracts';
 import { describe, expect, it } from 'vitest';
-import { formatInboxWidget, WIDGET_ROWS } from '../widget-format';
+import { formatInboxWidget, TASK_MARKER, WIDGET_ROWS } from '../widget-format';
 
 function tasks(count: number): Task[] {
   return Array.from({ length: count }, (_, i) => ({ id: `t${i + 1}`, name: `Task ${i + 1}` }));
@@ -32,6 +32,19 @@ describe('formatInboxWidget', () => {
     }
   });
 
+  it('marks every task row with an open circle, and nothing else', () => {
+    expect(TASK_MARKER).toBe('○ ');
+    const short = formatInboxWidget(tasks(3), false);
+    expect(rowsOf(short)).toEqual(['○ Task 1', '○ Task 2', '○ Task 3', ' ', ' ', ' ', ' ']);
+    expect(short.title.startsWith(TASK_MARKER)).toBe(false);
+
+    const long = rowsOf(formatInboxWidget(tasks(9), false));
+    for (const row of long.slice(0, 6)) expect(row.startsWith(TASK_MARKER)).toBe(true);
+    expect(long[6]).toBe('+3 more');
+
+    expect(formatInboxWidget([], false).row1).toBe('Inbox is empty');
+  });
+
   it('shows an empty inbox as a message, with the other rows blank', () => {
     const response = formatInboxWidget([], false);
     expect(response.title).toBe('INBOX (0)');
@@ -41,20 +54,20 @@ describe('formatInboxWidget', () => {
   it('lists one task and blanks the rest', () => {
     const response = formatInboxWidget(tasks(1), false);
     expect(response.title).toBe('INBOX (1)');
-    expect(rowsOf(response)).toEqual(['Task 1', ' ', ' ', ' ', ' ', ' ', ' ']);
+    expect(rowsOf(response)).toEqual(['○ Task 1', ' ', ' ', ' ', ' ', ' ', ' ']);
   });
 
   it('lists exactly seven tasks with no overflow row', () => {
     const response = formatInboxWidget(tasks(7), false);
     expect(response.title).toBe('INBOX (7)');
     expect(rowsOf(response)).toEqual([
-      'Task 1',
-      'Task 2',
-      'Task 3',
-      'Task 4',
-      'Task 5',
-      'Task 6',
-      'Task 7',
+      '○ Task 1',
+      '○ Task 2',
+      '○ Task 3',
+      '○ Task 4',
+      '○ Task 5',
+      '○ Task 6',
+      '○ Task 7',
     ]);
   });
 
@@ -62,12 +75,12 @@ describe('formatInboxWidget', () => {
     const response = formatInboxWidget(tasks(8), false);
     expect(response.title).toBe('INBOX (8)');
     expect(rowsOf(response)).toEqual([
-      'Task 1',
-      'Task 2',
-      'Task 3',
-      'Task 4',
-      'Task 5',
-      'Task 6',
+      '○ Task 1',
+      '○ Task 2',
+      '○ Task 3',
+      '○ Task 4',
+      '○ Task 5',
+      '○ Task 6',
       '+2 more',
     ]);
   });
@@ -81,18 +94,18 @@ describe('formatInboxWidget', () => {
   it('cuts a long name to 80 characters with an ellipsis', () => {
     const long = 'x'.repeat(200);
     const row = formatInboxWidget([{ id: 't', name: long }], false).row1;
-    expect(row).toBe(`${'x'.repeat(79)}…`);
+    expect(row).toBe(`○ ${'x'.repeat(79)}…`);
   });
 
   it('leaves an 80-character name untouched', () => {
     const exact = 'y'.repeat(80);
-    expect(formatInboxWidget([{ id: 't', name: exact }], false).row1).toBe(exact);
+    expect(formatInboxWidget([{ id: 't', name: exact }], false).row1).toBe(`○ ${exact}`);
   });
 
   it('counts characters, not UTF-16 units, so an emoji is never split', () => {
     const name = '🧠'.repeat(100);
     const row = formatInboxWidget([{ id: 't', name }], false).row1;
-    expect(row).toBe(`${'🧠'.repeat(79)}…`);
+    expect(row).toBe(`○ ${'🧠'.repeat(79)}…`);
     // Far below the widget's 512-byte limit for bound text.
     expect(Buffer.byteLength(row, 'utf8')).toBeLessThanOrEqual(512);
   });
