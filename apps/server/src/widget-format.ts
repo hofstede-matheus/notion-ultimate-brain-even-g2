@@ -22,9 +22,18 @@ export const EMPTY_INBOX_ROW = 'Inbox is empty';
 // resolve to nothing, and an empty string may count as nothing. Never worth finding out on a phone.
 export const BLANK_ROW = ' ';
 
+// An open circle before each task, like the G2's own Reminders list — so the rows read as a list
+// of things still to do. Only task rows get it; `+N more`, the empty message and blanks don't.
+// U+25CB is in the G2 font's supported Geometric Shapes; if a widget ever can't draw it, `- `.
+export const TASK_MARKER = '○ ';
+
 function truncate(name: string): string {
   const chars = Array.from(name);
   return chars.length > MAX_ROW_CHARS ? `${chars.slice(0, MAX_ROW_CHARS - 1).join('')}…` : name;
+}
+
+function taskRow(task: Task): string {
+  return TASK_MARKER + truncate(task.name);
 }
 
 /**
@@ -40,9 +49,9 @@ export function formatInboxWidget(tasks: Task[], hasMore: boolean): WidgetInboxR
     rows = [EMPTY_INBOX_ROW];
   } else if (tasks.length > WIDGET_ROWS) {
     const shown = tasks.slice(0, WIDGET_ROWS - 1);
-    rows = [...shown.map((t) => truncate(t.name)), `+${tasks.length - shown.length}${plus} more`];
+    rows = [...shown.map(taskRow), `+${tasks.length - shown.length}${plus} more`];
   } else {
-    rows = tasks.map((t) => truncate(t.name));
+    rows = tasks.map(taskRow);
   }
 
   // Unused rows are sent as BLANK_ROW so the containers clear instead of keeping stale text.
