@@ -553,6 +553,30 @@ describe('SettingsForm — the dropdowns', () => {
   });
 });
 
+describe('SettingsForm — screen-reader labels', () => {
+  // even-toolkit's Select renders an id-less <button>, so a sibling <label htmlFor> never
+  // reached it and every dropdown was announced with no name (issue #49). Each one must be
+  // named by its visible label, both as a <label> association and as the accessible name.
+  it.each([
+    'Tasks Database',
+    'Notes Database',
+    'Projects Database',
+    'Tags Database',
+    'Voice input',
+    'Dashboard widget',
+  ])('names the "%s" dropdown after its visible label', async (label) => {
+    mocks.fetchDatabases.mockResolvedValue(fittingDatabases());
+    const user = userEvent.setup();
+    renderForm();
+    await typeTokenAndLoad(user);
+    await waitFor(() => expect(selectTrigger('Tasks Database')).toHaveTextContent(/Tasks/));
+
+    const trigger = selectTrigger(label);
+    expect(screen.getByLabelText(label)).toBe(trigger);
+    expect(screen.getByRole('button', { name: new RegExp(`^${label}\\b`) })).toBe(trigger);
+  });
+});
+
 describe('SettingsForm — show all databases', () => {
   it('offers unfit databases once the checkbox is ticked', async () => {
     mocks.fetchDatabases.mockResolvedValue([UNFIT_NOTES_MISSING_NOTE_DATE]);
