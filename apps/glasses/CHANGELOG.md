@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.14.1](https://github.com/hofstede-matheus/notion-ultimate-brain-even-g2/compare/glasses-v2.14.0...glasses-v2.14.1) (2026-12-05)
+
+
+### Bug Fixes
+
+* **glasses:** give settings dropdowns accessible names ([#72](https://github.com/hofstede-matheus/notion-ultimate-brain-even-g2/issues/72)) ([809d083](https://github.com/hofstede-matheus/notion-ultimate-brain-even-g2/commit/809d083d4c0b1a687d12278e9be28d901c3bd207))
+
 ## [2.14.0](https://github.com/hofstede-matheus/notion-ultimate-brain-even-g2/compare/glasses-v2.13.1...glasses-v2.14.0) (2026-12-05)
 
 
