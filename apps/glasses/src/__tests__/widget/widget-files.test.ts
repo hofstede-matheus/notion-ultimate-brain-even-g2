@@ -8,7 +8,9 @@
 
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { WIDGET_LISTS } from '@notion-ub/contracts';
 import { describe, expect, it } from 'vitest';
+import { WIDGET_LIST_KEY } from '../../web/services/widget-list';
 import { WIDGET_TOKEN_KEY } from '../../web/services/widget-token';
 
 interface TextObject {
@@ -34,7 +36,10 @@ function readJson<T>(relative: string): T {
 const layout = readJson<Record<'card' | 'expanded', View>>('../../../public/widget/layout.json');
 const manifest = readJson<{
   layout: string;
-  config: { token: { source: { localStorage: string }; required: boolean } };
+  config: {
+    token: { source: { localStorage: string }; required: boolean };
+    list: { type: string; source: { localStorage: string }; required?: boolean; enum: string[] };
+  };
   interval: { seconds: number };
   data: {
     interval: number;
@@ -122,10 +127,27 @@ describe('widget manifest.json', () => {
     expect(manifest.config.token.required).toBe(true);
   });
 
-  it('GETs /api/widget/inbox with the token as ?token=', () => {
+  it('reads the chosen list from the key Settings saves it under', () => {
+    expect(manifest.config.list.type).toBe('string');
+    expect(manifest.config.list.source.localStorage).toBe(WIDGET_LIST_KEY);
+  });
+
+  it('offers exactly the lists Settings offers', () => {
+    expect(manifest.config.list.enum).toEqual(WIDGET_LISTS.map((list) => list.id));
+  });
+
+  it('leaves the list optional, so a widget nobody configured still shows the Inbox', () => {
+    // A missing *required* setting stops every request; the server defaults an absent ?list=.
+    expect(manifest.config.list.required).not.toBe(true);
+  });
+
+  it('GETs /api/widget/list with the token as ?token= and the choice as ?list=', () => {
     expect(manifest.data.request.method).toBe('GET');
-    expect(new URL(manifest.data.endpoint).pathname).toBe('/api/widget/inbox');
-    expect(manifest.data.request.query).toEqual({ token: { from: 'config.token' } });
+    expect(new URL(manifest.data.endpoint).pathname).toBe('/api/widget/list');
+    expect(manifest.data.request.query).toEqual({
+      token: { from: 'config.token' },
+      list: { from: 'config.list' },
+    });
   });
 
   it('calls an HTTPS host the app is already allowed to reach', () => {

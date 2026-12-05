@@ -35,15 +35,3 @@ export async function refreshWidgetToken(): Promise<void> {
     });
   }
 }
-
-/** Mint a token only when none is saved yet — covers configs saved before the widget existed. */
-export async function ensureWidgetToken(): Promise<void> {
-  const bridge = getBridge();
-  if (!bridge) return;
-  try {
-    if (await bridge.getLocalStorage(WIDGET_TOKEN_KEY)) return;
-  } catch {
-    return;
-  }
-  await refreshWidgetToken();
-}

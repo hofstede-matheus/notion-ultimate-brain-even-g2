@@ -60,9 +60,9 @@ vi.mock('../../web/services/databases', () => ({
 }));
 
 // The mint itself is covered in web/widgetToken.test.ts; here only *whether* boot starts it.
-const mockEnsureWidgetToken = vi.fn().mockResolvedValue(undefined);
+const mockRefreshWidgetToken = vi.fn().mockResolvedValue(undefined);
 vi.mock('../../web/services/widget-token', () => ({
-  ensureWidgetToken: mockEnsureWidgetToken,
+  refreshWidgetToken: mockRefreshWidgetToken,
 }));
 
 const { boot } = await import('../../boot');
@@ -195,7 +195,9 @@ describe('boot', () => {
     expect(bridge.rebuildPageContainer).toHaveBeenCalled();
   });
 
-  it('makes sure the Dashboard widget has a token once a stored config is applied', async () => {
+  it('re-mints the Dashboard widget token on every launch with a stored config', async () => {
+    // Every launch, not only when none is saved: the token carries the time zone the widget's
+    // Today list resolves "today" in, so it has to follow the phone.
     vi.useFakeTimers();
     mocks.bridge = makeMockBridge();
     mocks.loadStoredConfig.mockResolvedValue(tenantConfig('stored'));
@@ -203,15 +205,15 @@ describe('boot', () => {
     await boot();
     await vi.advanceTimersByTimeAsync(BOOT_SPLASH_MIN_MS);
 
-    expect(mockEnsureWidgetToken).toHaveBeenCalledTimes(1);
+    expect(mockRefreshWidgetToken).toHaveBeenCalledTimes(1);
   });
 
   it('still reaches the menu when the widget token cannot be minted', async () => {
     vi.useFakeTimers();
     mocks.bridge = makeMockBridge();
     mocks.loadStoredConfig.mockResolvedValue(tenantConfig('stored'));
-    // ensureWidgetToken swallows its own failures; a hung request must not gate the menu either.
-    mockEnsureWidgetToken.mockReturnValueOnce(new Promise(() => {}));
+    // refreshWidgetToken swallows its own failures; a hung request must not gate the menu either.
+    mockRefreshWidgetToken.mockReturnValueOnce(new Promise(() => {}));
 
     await boot();
     await vi.advanceTimersByTimeAsync(BOOT_SPLASH_MIN_MS);
@@ -228,6 +230,6 @@ describe('boot', () => {
     await boot();
     await vi.advanceTimersByTimeAsync(BOOT_SPLASH_MIN_MS);
 
-    expect(mockEnsureWidgetToken).not.toHaveBeenCalled();
+    expect(mockRefreshWidgetToken).not.toHaveBeenCalled();
   });
 });

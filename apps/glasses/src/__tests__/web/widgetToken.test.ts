@@ -19,11 +19,7 @@ vi.mock('../../api', () => ({
 }));
 
 import { redact } from '../../logging/redact';
-import {
-  ensureWidgetToken,
-  refreshWidgetToken,
-  WIDGET_TOKEN_KEY,
-} from '../../web/services/widget-token';
+import { refreshWidgetToken, WIDGET_TOKEN_KEY } from '../../web/services/widget-token';
 
 /** Stand-in for the Even Hub bridge's async key-value storage. */
 function fakeBridge(initial: Record<string, string> = {}) {
@@ -87,35 +83,5 @@ describe('refreshWidgetToken', () => {
     mocks.bridge = bridge;
 
     await expect(refreshWidgetToken()).resolves.toBeUndefined();
-  });
-});
-
-describe('ensureWidgetToken', () => {
-  it('mints when no token is saved yet', async () => {
-    const bridge = fakeBridge();
-    mocks.bridge = bridge;
-
-    await ensureWidgetToken();
-
-    expect(bridge.store.get(WIDGET_TOKEN_KEY)).toBe('v1.sealed-token');
-  });
-
-  it('leaves an existing token alone', async () => {
-    const bridge = fakeBridge({ [WIDGET_TOKEN_KEY]: 'v1.existing' });
-    mocks.bridge = bridge;
-
-    await ensureWidgetToken();
-
-    expect(mocks.fetchWidgetToken).not.toHaveBeenCalled();
-    expect(bridge.store.get(WIDGET_TOKEN_KEY)).toBe('v1.existing');
-  });
-
-  it('does not mint when storage cannot be read', async () => {
-    const bridge = fakeBridge();
-    bridge.getLocalStorage.mockRejectedValue(new Error('bridge gone'));
-    mocks.bridge = bridge;
-
-    await expect(ensureWidgetToken()).resolves.toBeUndefined();
-    expect(mocks.fetchWidgetToken).not.toHaveBeenCalled();
   });
 });

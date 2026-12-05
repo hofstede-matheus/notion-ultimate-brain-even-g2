@@ -8,6 +8,13 @@
       },
       "required": true,
       "maxLength": 2048
+    },
+    "list": {
+      "type": "string",
+      "source": {
+        "localStorage": "notionultimatebrain:widget-list"
+      },
+      "enum": ["inbox", "today"]
     }
   },
   "interval": {
@@ -15,13 +22,16 @@
   },
   "data": {
     "interval": 300,
-    "endpoint": "https://bfh6yxf7bgbddlc2bijzj5jygq0ouoyc.lambda-url.us-east-1.on.aws/api/widget/inbox",
+    "endpoint": "https://bfh6yxf7bgbddlc2bijzj5jygq0ouoyc.lambda-url.us-east-1.on.aws/api/widget/list",
     "request": {
       "method": "GET",
-      "url": "https://bfh6yxf7bgbddlc2bijzj5jygq0ouoyc.lambda-url.us-east-1.on.aws/api/widget/inbox",
+      "url": "https://bfh6yxf7bgbddlc2bijzj5jygq0ouoyc.lambda-url.us-east-1.on.aws/api/widget/list",
       "query": {
         "token": {
           "from": "config.token"
+        },
+        "list": {
+          "from": "config.list"
         }
       }
     },
@@ -39,7 +49,7 @@
   "defaultData": {
     "config": {},
     "response": {
-      "title": "INBOX",
+      "title": "Ultimate Brain",
       "row1": "Open Ultimate Brain to connect",
       "row2": " ",
       "row3": " ",

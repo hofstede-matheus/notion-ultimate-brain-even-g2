@@ -20,7 +20,7 @@
  * awaiting any of them would observe nothing a caller could act on.
  */
 
-import type { TenantConfig } from '@notion-ub/contracts';
+import type { TenantConfig, WidgetListId } from '@notion-ub/contracts';
 import type { VoiceConfig } from '../../../voice-config';
 import type { DbPickerState } from '../../services/config';
 import type { DbSelection } from './dbSelection';
@@ -35,6 +35,8 @@ export interface CommitInput {
   notesHasContent?: boolean;
   picker: DbPickerState;
   voiceCfg: VoiceConfig;
+  /** Which list the Dashboard widget shows (web/services/widget-list.ts). */
+  widgetList: WidgetListId;
 }
 
 /**
@@ -50,6 +52,7 @@ export interface CommitDeps {
   refreshVoiceStatus: (cfg: VoiceConfig) => Promise<void>;
   /** Re-mints the Dashboard widget's token for the new config (web/services/widget-token.ts). */
   refreshWidgetToken: () => Promise<void>;
+  saveWidgetList: (list: WidgetListId) => Promise<void>;
 }
 
 /**
@@ -78,4 +81,5 @@ export function commitSettings(input: CommitInput, deps: CommitDeps): void {
   void deps.refreshVoiceStatus(input.voiceCfg);
   // After setTenantConfig: the mint request carries the new config's header.
   void deps.refreshWidgetToken();
+  void deps.saveWidgetList(input.widgetList);
 }
