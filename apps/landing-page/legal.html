@@ -31,7 +31,7 @@
 
           <h1 class="font-desktop-headline-small tablet:font-desktop-headline-medium text-balance">Privacy &amp; Terms
           </h1>
-          <p class="text-white/50 font-desktop-body-small mb-6">Last updated 8 August 2026</p>
+          <p class="text-white/50 font-desktop-body-small mb-6">Last updated 29 December 2026</p>
 
           <p class="text-white/60 font-desktop-body-small tablet:font-desktop-body-large">This page covers both the
             privacy policy and the terms of use for <span class="font-normal">Notion Ultimate Brain</span>, the
@@ -53,8 +53,8 @@
               there is nothing to sign up to.</li>
             <li>Your Notion token lives <span class="font-normal">on your device</span>. The server uses it to make
               one call to Notion and then forgets it.</li>
-            <li>Voice input runs <span class="font-normal">entirely offline on the glasses</span>. Audio is never
-              transmitted and never stored.</li>
+            <li>Voice input is <span class="font-normal">off until you turn it on</span>. On-device mode keeps your
+              audio on your phone; Cloud mode sends it straight to Soniox. It never passes through our server.</li>
             <li>There is <span class="font-normal">no analytics, telemetry, crash reporting, advertising, or
                 cookies</span> &mdash; not in the app, not on this website.</li>
             <li><span class="font-normal">No personal data is logged.</span> A successful request is not logged at
@@ -142,6 +142,17 @@
             coarse location signal &mdash; it narrows you to a broad region, not a place. It is the only device
             attribute sent automatically.</p>
 
+          <h3 class="font-desktop-title-xsmall">The Dashboard widget</h3>
+          <p class="text-white/60 font-desktop-body-small tablet:font-desktop-body-large">The widget is refreshed by
+            the Even phone app, which cannot send the configuration header. So each time you open the app or save
+            your settings, the server encrypts your Notion token, database IDs and time zone into a <span
+              class="font-normal">widget token</span>, which is saved on your phone. This happens whether or not you
+            have added the widget. The server keeps no copy.</p>
+          <p class="text-white/60 font-desktop-body-small tablet:font-desktop-body-large">Once you add the widget,
+            the Even app sends that token to our server about every five minutes, in the request address, and gets
+            back the task names to show. Only the server can decrypt it, but anyone holding a copy could use it to
+            read the widget's lists. Revoking the integration in Notion cuts that off too.</p>
+
           <h3 class="font-desktop-title-xsmall">Voice input</h3>
           <p class="text-white/60 font-desktop-body-small tablet:font-desktop-body-large">Dictating a task uses the
             microphone in the glasses. <span class="font-normal">Voice input is off until you turn it on</span>, and
@@ -169,7 +180,8 @@
           <p class="text-white/60 font-desktop-body-small tablet:font-desktop-body-large">Three things, all in local
             app storage:</p>
           <ul class="text-white/60 font-desktop-body-small tablet:font-desktop-body-large">
-            <li><span class="font-normal">Your settings</span> &mdash; the Notion token and the four database IDs.
+            <li><span class="font-normal">Your settings</span> &mdash; the Notion token, the four database IDs, the
+              widget token and the list it shows, and your voice choices, including your Soniox key if you added one.
             </li>
             <li><span class="font-normal">A list cache</span> &mdash; the names, IDs, due dates and statuses of the
               tasks, notes, projects and tags shown on each screen, so lists appear instantly instead of blanking on
