@@ -34,7 +34,6 @@
     "@evenrealities/evenhub-simulator": "0.9.3",
     "@notion-ub/typescript-config": "workspace:*",
     "@stryker-mutator/core": "^10.0.0",
-    "@stryker-mutator/typescript-checker": "^10.0.0",
     "@stryker-mutator/vitest-runner": "^10.0.0",
     "@tailwindcss/vite": "^4.1.16",
     "@testing-library/jest-dom": "^6",
