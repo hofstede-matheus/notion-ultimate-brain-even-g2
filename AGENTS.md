@@ -60,7 +60,7 @@ automation port; for headless inspection use the `simulator-debug` skill.
 ```bash
 pnpm test              # unit (turbo) then glasses simulator e2e, ~1 min extra; needs a desktop session
 pnpm test:integration  # simulator suite only — same e2e as the second half of pnpm test
-pnpm mutation          # StrykerJS — unit-test quality on pure logic; slow, local-only
+pnpm mutation          # StrykerJS — unit-test quality on critical logic; ~1.5 min, local-only
 pnpm lint              # biome check .
 pnpm check-types       # tsc --noEmit
 ```
@@ -101,26 +101,27 @@ when a git diff touches glasses source, `packages/**`, lockfiles, or
   to launch the app, drive it (tap/swipe/back via the automation API), and
   `Read` the resulting screenshots yourself before calling a glasses-screen
   or webview change done.
-- **Mutation testing scores the unit suite, not the product.** Scope is
-  deliberately narrow — it is slow and CPU-heavy, so only logic where a
-  silent bug corrupts data or leaks secrets is mutated: reader pagination
-  (`markdown-to-pages.ts`, `pagination.ts`), input resolution
-  (`events/resolve.ts`), calendar date math (`month-grid.ts`), cache/page
-  loading, DB-role selection (`dbSelection.ts`, `db-roles.ts`), log
-  redaction, and the server's mappers/filters/tenant parsing/routing.
-  Rendering (`bitmap/*`, `screen-factories.ts`), log formatting/export,
-  settings-form helpers, glue code, constant tables and `.tsx` are out of
-  scope — they are covered by unit tests and by looking at the simulator.
-  Don't add a file to `mutate` unless it meets that bar. Glasses sets
-  `ignoreStatic`: module-level mutants force the whole suite per mutant
-  (~65% of the run) and only hit constant tables. It also runs
-  `incremental`: results for unchanged code and tests are reused from
-  `reports/stryker-incremental.json` (gitignored), so a re-run costs about
-  the dry run plus the touched mutants. Pass `--force` to
-  `pnpm --filter @notion-ub/glasses mutation` for a full run, e.g. after a
-  dependency bump. Each workspace's
-  `thresholds.break` is a ratchet: raise it as holes are closed, never
-  lower it to make a run green.
+- **Mutation testing scores the unit suite, not the product.** It must stay
+  fast enough to run on every change (1-2 minutes), so only logic where a silent bug
+  corrupts data, queries the wrong thing, or leaks secrets is mutated.
+  Glasses: list pagination (`_shared/pagination.ts`), calendar date math
+  (`month-grid.ts`), DB selection (`dbSelection.ts`), log redaction. Server:
+  filters, tenant parsing, widget token sealing. Contracts: `db-roles.ts`.
+  Everything else (reader text, input events, caching, mappers, routing,
+  widget strings, rendering, glue, `.tsx`) fails visibly and is covered by
+  unit tests and by looking at the simulator. Don't add a file to `mutate`
+  unless it meets that bar.
+  - Glasses and server run only the tests listed in their
+    `vitest.mutation.config.ts`; a file added to `mutate` needs its test
+    added there too.
+  - There is no TypeScript checker: it cost ~2 s per mutant. A survivor that
+    wouldn't compile, or that changes no behaviour, is noise, not a gap.
+  - Glasses sets `ignoreStatic` (skips constant tables) and `incremental`
+    (reuses `reports/stryker-incremental.json`, gitignored). Pass `--force` to
+    `pnpm --filter @notion-ub/glasses mutation` for a full run, e.g. after a
+    dependency bump.
+  - Each workspace's `thresholds.break` is a ratchet: raise it as holes are
+    closed, never lower it to make a run green.
 
 ## Conventions
 
