@@ -12,6 +12,7 @@ import {
   RELEASE_NOTES,
   shouldShowWhatsNew,
 } from '../whats-new';
+import { Commands } from './components/Commands';
 import { WhatsNew } from './components/WhatsNew';
 
 export function StatusScreen() {
@@ -56,6 +57,7 @@ export function StatusScreen() {
           {ui.connect.label}
         </Button>
       )}
+      <Commands />
     </div>
   );
 }
