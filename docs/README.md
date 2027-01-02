@@ -161,6 +161,7 @@ status-screen/
   connecting.feature                       from "app opened" to "use your glasses"
   glasses-connection.feature               the connection dot and its warning
   whats-new.feature                        the dismissible card with this version's changelog
+  commands.feature                         the card listing what each glasses screen responds to
 
 settings/
   first-run-setup.feature                  the setup that cannot be skipped
