@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.15.0](https://github.com/hofstede-matheus/notion-ultimate-brain-even-g2/compare/glasses-v2.14.0...glasses-v2.15.0) (2027-01-02)
+
+
+### Features
+
+* **glasses:** list each screen's commands on the phone and Even Hub ([#75](https://github.com/hofstede-matheus/notion-ultimate-brain-even-g2/issues/75)) ([de311cc](https://github.com/hofstede-matheus/notion-ultimate-brain-even-g2/commit/de311cc4e78bfd3100b4068d337750b37421bc38))
+
+
+### Bug Fixes
+
+* **glasses:** give settings dropdowns accessible names ([#72](https://github.com/hofstede-matheus/notion-ultimate-brain-even-g2/issues/72)) ([809d083](https://github.com/hofstede-matheus/notion-ultimate-brain-even-g2/commit/809d083d4c0b1a687d12278e9be28d901c3bd207))
+
 ## [2.14.0](https://github.com/hofstede-matheus/notion-ultimate-brain-even-g2/compare/glasses-v2.13.1...glasses-v2.14.0) (2026-12-05)
 
 
